@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/routes/app_navigation.dart';
 import '../../app/routes/app_router.dart';
+import '../../app/routes/app_routes.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/utils/responsive.dart';
+import '../../data/app_scope.dart';
 import '../../shared/widgets/widgets.dart';
 import '../criatorios/screens/criatorios_screen.dart';
 import '../dashboard/screens/dashboard_screen.dart';
@@ -30,6 +34,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   late AbaHome _atual = widget.abaInicial;
+  bool _redirecionando = false;
   final _navegadores = {
     for (final aba in AbaHome.values) aba: GlobalKey<NavigatorState>(),
   };
@@ -64,9 +69,21 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  /// Sessão encerrada (Sair, senha trocada em outro aparelho...): volta ao login.
+  void _voltarAoLogin() {
+    if (_redirecionando) return;
+    _redirecionando = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.reiniciarEm(AppRoutes.login);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final abas = IndexedStack(
+    final store = AppScope.of(context);
+    if (!store.carregando && !store.autenticado) _voltarAoLogin();
+
+    final navegadores = IndexedStack(
       index: _atual.index,
       children: [
         for (final aba in AbaHome.values)
@@ -77,6 +94,22 @@ class _HomeShellState extends State<HomeShell> {
               onGenerateInitialRoutes: (_, _) => [
                 MaterialPageRoute<void>(builder: (_) => _raizDa(aba)),
               ],
+            ),
+          ),
+      ],
+    );
+
+    // Os navegadores continuam montados por baixo enquanto os dados chegam.
+    final abas = Stack(
+      children: [
+        Positioned.fill(child: navegadores),
+        if (store.carregando)
+          const Positioned.fill(
+            child: AbsorbPointer(
+              child: ColoredBox(
+                color: AppColors.fundo,
+                child: LoadingIndicator(mensagem: 'Carregando seus dados…'),
+              ),
             ),
           ),
       ],

@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Cada usuário só lê e grava os próprios dados:
+//   usuarios/{uid}                      → perfil
+//   usuarios/{uid}/criatorios/{id}
+//   usuarios/{uid}/colonias/{id}
+//   usuarios/{uid}/atividades/{id}
+//   usuarios/{uid}/tarefas/{id}
+//   usuarios/{uid}/producoes/{id}
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /usuarios/{uid}/{documento=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

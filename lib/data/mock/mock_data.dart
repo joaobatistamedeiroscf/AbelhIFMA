@@ -2,6 +2,9 @@ import '../models/models.dart';
 
 /// Dados de demonstração baseados no protótipo do Figma.
 ///
+/// Usados nos testes, no modo demonstração e no botão
+/// "Carregar dados de exemplo" (que os grava na conta do Firebase).
+///
 /// As datas são relativas a [agora] para que "Hoje", "Este mês" e o
 /// histórico continuem coerentes em qualquer dia em que o app for aberto.
 class MockData {
@@ -12,6 +15,7 @@ class MockData {
   DateTime _dias(int quantidade) => _hoje.add(Duration(days: quantidade));
 
   static const usuarioDemo = Usuario(
+    id: 'demo',
     nome: 'João Silva',
     email: 'joao.silva@ifma.edu.br',
   );

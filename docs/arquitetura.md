@@ -20,8 +20,9 @@ lib/
 │   └── utils/                   # breakpoints, formatação pt-BR, validadores
 ├── data/
 │   ├── models/                  # Criatorio, Colonia, Atividade, Tarefa, Producao...
-│   ├── mock/mock_data.dart      # dados de demonstração do Figma
-│   ├── app_store.dart           # estado em memória (ChangeNotifier)
+│   ├── mock/mock_data.dart      # dados de exemplo do Figma
+│   ├── services/                # autenticação e banco (Firebase e memória)
+│   ├── app_store.dart           # estado do app (ChangeNotifier)
 │   └── app_scope.dart           # AppScope.of(context) / AppScope.read(context)
 ├── shared/
 │   ├── extensions/              # modelo → cor/ícone do Design System
@@ -112,12 +113,12 @@ caixa e tipos de manejo vêm do enum `TipoCriatorio`.
 
 ## Dados
 
-Tudo roda em memória com `AppStore` (sem backend). Os formulários realmente criam
-registros: um criatório novo aparece no Início e na lista, uma revisão entra no
-histórico e atualiza a colônia, e assim por diante. Para conectar uma API, troque a
-implementação dos métodos de `AppStore`; as telas não mudam.
-
-Conta de demonstração: **joao.silva@ifma.edu.br** / **Abelh@123**.
+Login pelo **Firebase Authentication** e dados no **Cloud Firestore**, em
+`usuarios/{uid}/...`, atualizados em tempo real. As telas só falam com o
+`AppStore`. Ele recebe um serviço de autenticação e um de banco de dados: o
+Firebase em `main.dart` e versões em memória nos testes
+(`AppStore.demonstracao()`). Detalhes, regras de segurança e mensagens de erro
+estão em `docs/firebase.md`.
 
 ## Como verificar
 

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../data/app_scope.dart';
 import '../data/app_store.dart';
@@ -7,34 +10,53 @@ import 'routes/app_router.dart';
 import 'routes/app_routes.dart';
 
 class AbelhIFMA extends StatefulWidget {
-  const AbelhIFMA({super.key, this.initialRoute = AppRoutes.splash, this.store});
+  const AbelhIFMA({super.key, required this.store, this.initialRoute = AppRoutes.splash});
+
+  /// Estado do app. Em `main.dart` usa o Firebase; nos testes,
+  /// `AppStore.demonstracao()` (tudo em memória).
+  final AppStore store;
 
   /// Rota inicial (os testes começam direto no login ou na home).
   final String initialRoute;
-
-  /// Permite injetar um estado pronto, útil em testes.
-  final AppStore? store;
 
   @override
   State<AbelhIFMA> createState() => _AbelhIFMAState();
 }
 
 class _AbelhIFMAState extends State<AbelhIFMA> {
-  late final AppStore _store = widget.store ?? AppStore();
+  final _mensagens = GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<String>? _erros;
+
+  @override
+  void initState() {
+    super.initState();
+    // Falhas de gravação/leitura do banco aparecem em qualquer tela.
+    _erros = widget.store.erros.listen(
+      (mensagem) => _mensagens.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(mensagem),
+            backgroundColor: AppColors.erro,
+          ),
+        ),
+    );
+  }
 
   @override
   void dispose() {
-    if (widget.store == null) _store.dispose();
+    _erros?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AppScope(
-        store: _store,
+        store: widget.store,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'AbelhIFMA',
           theme: AppTheme.light,
+          scaffoldMessengerKey: _mensagens,
           initialRoute: widget.initialRoute,
           onGenerateRoute: AppRouter.onGenerateRoute,
           // Evita que '/home' gere também a rota '/' (splash) por baixo.

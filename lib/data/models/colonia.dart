@@ -1,3 +1,5 @@
+import 'serializacao.dart';
+
 enum StatusColonia {
   ativa('Ativa'),
   atencao('Atenção'),
@@ -9,6 +11,8 @@ enum StatusColonia {
 }
 
 /// Colônia (colmeia ou ninho) pertencente a um criatório.
+///
+/// Firestore: `usuarios/{uid}/colonias/{id}` (com o campo `criatorioId`).
 class Colonia {
   const Colonia({
     required this.id,
@@ -25,6 +29,21 @@ class Colonia {
     this.ultimaRevisao,
   });
 
+  factory Colonia.fromFirestore(String id, Map<String, dynamic> dados) => Colonia(
+        id: id,
+        criatorioId: Ler.texto(dados['criatorioId']),
+        identificacao: Ler.texto(dados['identificacao']),
+        especie: Ler.texto(dados['especie']),
+        tipoCaixa: Ler.texto(dados['tipoCaixa']),
+        origem: Ler.texto(dados['origem']),
+        dataInstalacao: Ler.data(dados['dataInstalacao']),
+        status: Ler.enumPorNome(StatusColonia.values, dados['status'], StatusColonia.ativa),
+        forca: Ler.texto(dados['forca']),
+        presencaRainha: Ler.texto(dados['presencaRainha']),
+        detalhes: Ler.mapaDeTexto(dados['detalhes']),
+        ultimaRevisao: Ler.dataOuNula(dados['ultimaRevisao']),
+      );
+
   final String id;
   final String criatorioId;
   final String identificacao;
@@ -39,6 +58,20 @@ class Colonia {
   /// Campos específicos do tipo (quadros de cria, discos de cria, potes...).
   final Map<String, String> detalhes;
   final DateTime? ultimaRevisao;
+
+  Map<String, dynamic> toMap() => {
+        'criatorioId': criatorioId,
+        'identificacao': identificacao,
+        'especie': especie,
+        'tipoCaixa': tipoCaixa,
+        'origem': origem,
+        'dataInstalacao': dataInstalacao,
+        'status': status.name,
+        'forca': forca,
+        'presencaRainha': presencaRainha,
+        'detalhes': detalhes,
+        'ultimaRevisao': ultimaRevisao,
+      };
 
   Colonia copyWith({
     StatusColonia? status,

@@ -8,11 +8,13 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/app_scope.dart';
+import '../../../data/services/servico_autenticacao.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../widgets/alerta_auth.dart';
 import '../widgets/auth_icon.dart';
 import '../widgets/auth_layout.dart';
 
-/// 03 — Cadastro.
+/// 03 — Cadastro. Cria a conta no Firebase Auth e o perfil no Firestore.
 class CadastroScreen extends StatefulWidget {
   const CadastroScreen({super.key});
 
@@ -29,6 +31,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
   bool _aceitouTermos = false;
   bool _mostrarErroTermos = false;
   bool _carregando = false;
+  FalhaAutenticacao? _falha;
 
   @override
   void dispose() {
@@ -38,15 +41,44 @@ class _CadastroScreenState extends State<CadastroScreen> {
     super.dispose();
   }
 
+  void _limparErro(String _) {
+    if (_falha != null) setState(() => _falha = null);
+  }
+
+  String? _erroDoCampo(CampoAuth campo) => _falha?.campo == campo
+      ? (campo == CampoAuth.email ? 'Verifique o e-mail informado.' : 'Escolha outra senha.')
+      : null;
+
   Future<void> _criarConta() async {
     final valido = _formKey.currentState!.validate();
     setState(() => _mostrarErroTermos = !_aceitouTermos);
     if (_carregando || !valido || !_aceitouTermos) return;
     FocusScope.of(context).unfocus();
-    setState(() => _carregando = true);
-    await AppScope.read(context).cadastrar(nome: _nome.text, email: _email.text);
+    setState(() {
+      _carregando = true;
+      _falha = null;
+    });
+    try {
+      await AppScope.read(context).cadastrar(
+        nome: _nome.text,
+        email: _email.text,
+        senha: _senha.text,
+      );
+      if (!mounted) return;
+      context.reiniciarEm(AppRoutes.home);
+    } on FalhaAutenticacao catch (falha) {
+      _mostrarFalha(falha);
+    } catch (_) {
+      _mostrarFalha(const FalhaAutenticacao('Não foi possível criar a conta. Tente novamente.'));
+    }
+  }
+
+  void _mostrarFalha(FalhaAutenticacao falha) {
     if (!mounted) return;
-    context.reiniciarEm(AppRoutes.home);
+    setState(() {
+      _carregando = false;
+      _falha = falha;
+    });
   }
 
   @override
@@ -66,12 +98,16 @@ class _CadastroScreenState extends State<CadastroScreen> {
                   enabled: !_carregando,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
-                  prefixIcon: const Icon(Icons.person_outline,
-                      size: 18, color: AppColors.textoSecundario),
+                  prefixIcon: const Icon(
+                    Icons.person_outline,
+                    size: 18,
+                    color: AppColors.textoSecundario,
+                  ),
                   validator: (v) => Validators.obrigatorio(v, 'Informe seu nome.'),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 CaixaDeTexto(
+                  key: const ValueKey('cadastro-email'),
                   label: 'E-mail',
                   hint: 'seuemail@exemplo.com',
                   controller: _email,
@@ -81,6 +117,8 @@ class _CadastroScreenState extends State<CadastroScreen> {
                   autofillHints: const [AutofillHints.email],
                   prefixIcon: const AuthIcon(AppAssets.iconeEmail),
                   validator: Validators.email,
+                  errorText: _erroDoCampo(CampoAuth.email),
+                  onChanged: _limparErro,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 CaixaDeTexto(
@@ -93,6 +131,8 @@ class _CadastroScreenState extends State<CadastroScreen> {
                   autofillHints: const [AutofillHints.newPassword],
                   prefixIcon: const AuthIcon(AppAssets.iconeCadeado),
                   validator: Validators.senha,
+                  errorText: _erroDoCampo(CampoAuth.senha),
+                  onChanged: _limparErro,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 CaixaDeTexto(
@@ -109,6 +149,10 @@ class _CadastroScreenState extends State<CadastroScreen> {
               ],
             ),
           ),
+          if (_falha != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            AlertaAuth(_falha!.mensagem),
+          ],
           const SizedBox(height: AppSpacing.sm),
           CheckboxListTile(
             value: _aceitouTermos,
@@ -121,9 +165,10 @@ class _CadastroScreenState extends State<CadastroScreen> {
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text('Li e concordo com os termos.', style: AppTextStyles.caption.copyWith(
-              color: AppColors.carvao,
-            )),
+            title: Text(
+              'Li e concordo com os termos.',
+              style: AppTextStyles.caption.copyWith(color: AppColors.carvao),
+            ),
             subtitle: _mostrarErroTermos
                 ? Text(
                     'Aceite os termos para continuar.',

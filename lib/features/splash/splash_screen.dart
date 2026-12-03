@@ -8,9 +8,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../data/app_scope.dart';
 import '../../shared/widgets/widgets.dart';
 
-/// 01 — Splash. Exibe a marca e segue para o login.
+/// 01 — Splash. Exibe a marca enquanto verifica se há um login salvo:
+/// segue para o Início se o usuário já entrou antes, senão para o Login.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.duracao = const Duration(milliseconds: 1800)});
 
@@ -26,9 +28,15 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(widget.duracao, () {
-      if (mounted) context.reiniciarEm(AppRoutes.login);
-    });
+    _timer = Timer(widget.duracao, _seguir);
+  }
+
+  Future<void> _seguir() async {
+    if (!mounted) return;
+    final store = AppScope.read(context);
+    await store.pronto;
+    if (!mounted) return;
+    context.reiniciarEm(store.autenticado ? AppRoutes.home : AppRoutes.login);
   }
 
   @override

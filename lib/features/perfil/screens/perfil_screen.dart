@@ -28,13 +28,34 @@ class PerfilScreen extends StatelessWidget {
       perigo: true,
     );
     if (!confirmado || !context.mounted) return;
-    AppScope.read(context).sair();
-    context.reiniciarEm(AppRoutes.login);
+    // A estrutura principal (HomeShell) volta ao login ao perceber o logout.
+    await AppScope.read(context).sair();
+  }
+
+  Future<void> _dadosDeExemplo(BuildContext context) async {
+    final store = AppScope.read(context);
+    if (!store.possuiDadosDeExemplo) {
+      store.carregarDadosDeExemplo();
+      AppFeedback.sucesso(context, 'Dados de exemplo adicionados à sua conta.');
+      return;
+    }
+    final confirmado = await AppFeedback.confirmar(
+      context,
+      titulo: 'Remover dados de exemplo?',
+      mensagem: 'Os criatórios, colônias, tarefas e produções de exemplo serão '
+          'apagados. Os registros que você criou continuam na conta.',
+      rotuloConfirmar: 'Remover',
+      perigo: true,
+    );
+    if (!confirmado || !context.mounted) return;
+    store.removerDadosDeExemplo();
+    AppFeedback.sucesso(context, 'Dados de exemplo removidos.');
   }
 
   @override
   Widget build(BuildContext context) {
-    final usuario = AppScope.of(context).usuario;
+    final store = AppScope.of(context);
+    final usuario = store.usuario;
     return Scaffold(
       appBar: AppHeader.logo(
         titulo: 'Perfil',
@@ -99,6 +120,15 @@ class PerfilScreen extends StatelessWidget {
                 icone: Icons.tune,
                 rotulo: 'Preferências',
                 onTap: () => _emBreve(context, 'Preferências'),
+              ),
+              MenuOpcao(
+                icone: store.possuiDadosDeExemplo
+                    ? Icons.delete_sweep_outlined
+                    : Icons.auto_awesome_outlined,
+                rotulo: store.possuiDadosDeExemplo
+                    ? 'Remover dados de exemplo'
+                    : 'Carregar dados de exemplo',
+                onTap: () => _dadosDeExemplo(context),
               ),
             ],
           ),

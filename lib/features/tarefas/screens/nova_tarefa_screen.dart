@@ -43,6 +43,7 @@ class _NovaTarefaScreenState extends State<NovaTarefaScreen> {
       coloniaId: _coloniaId,
       data: _data,
       prioridade: _prioridade,
+      lembrete: _lembrete,
     );
     AppFeedback.sucesso(context, 'Tarefa criada com sucesso.');
     Navigator.of(context).pop();

@@ -54,6 +54,20 @@ class DashboardScreen extends StatelessWidget {
               color: AppColors.textoSecundario,
             ),
           ),
+          if (store.contaVazia) ...[
+            const SizedBox(height: AppSpacing.lg),
+            InfoBanner(
+              icone: Icons.auto_awesome_outlined,
+              tom: TomVisual.verde,
+              titulo: 'Sua conta ainda está vazia',
+              texto: 'Toque aqui para carregar os dados de exemplo e explorar o app. '
+                  'Você pode removê-los depois pelo Perfil.',
+              onTap: () {
+                store.carregarDadosDeExemplo();
+                AppFeedback.sucesso(context, 'Dados de exemplo adicionados à sua conta.');
+              },
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           LinhaIndicadores(
             indicadores: [
