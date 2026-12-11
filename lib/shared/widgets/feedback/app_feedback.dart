@@ -106,4 +106,46 @@ abstract final class AppFeedback {
     );
     return resultado ?? false;
   }
+
+  /// Fluxo padrão de exclusão, usado em todas as telas:
+  ///
+  /// 1. pede confirmação (diálogo vermelho, "Esta ação não poderá ser desfeita.");
+  /// 2. mostra [sucesso] e fecha a tela atual;
+  /// 3. chama [excluir] depois da animação de saída, para a tela que está
+  ///    fechando não piscar "não encontrado".
+  ///
+  /// [excluir] não pode usar o `context` (a tela já terá fechado): leia o
+  /// store antes. Retorna true se o usuário confirmou.
+  ///
+  /// ```dart
+  /// final store = AppScope.read(context);
+  /// AppFeedback.confirmarExclusao(
+  ///   context,
+  ///   titulo: 'Excluir tarefa?',
+  ///   sucesso: 'Tarefa excluída.',
+  ///   excluir: () => store.excluirTarefa(id),
+  /// );
+  /// ```
+  static Future<bool> confirmarExclusao(
+    BuildContext context, {
+    required String titulo,
+    required String sucesso,
+    required VoidCallback excluir,
+    String detalhe = '',
+    String rotuloConfirmar = 'Excluir',
+    bool fecharTela = true,
+  }) async {
+    final confirmado = await confirmar(
+      context,
+      titulo: titulo,
+      mensagem: 'Esta ação não poderá ser desfeita.${detalhe.isEmpty ? '' : ' $detalhe'}',
+      rotuloConfirmar: rotuloConfirmar,
+      perigo: true,
+    );
+    if (!confirmado || !context.mounted) return false;
+    AppFeedback.sucesso(context, sucesso);
+    if (fecharTela) Navigator.of(context).pop();
+    Future<void>.delayed(const Duration(milliseconds: 400), excluir);
+    return true;
+  }
 }

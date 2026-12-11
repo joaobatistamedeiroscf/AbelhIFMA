@@ -5,10 +5,14 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/tom_visual.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/app_scope.dart';
+import '../../../data/app_store.dart';
 import '../../../data/models/models.dart';
+import '../../../shared/mixins/preencher_formulario.dart';
 import '../../../shared/widgets/widgets.dart';
 
-/// 21 — Registrar produção.
+/// 21 — Registrar produção / Editar produção.
+///
+/// Com `args.producaoId`, abre preenchida e oferece a exclusão.
 class NovaProducaoScreen extends StatefulWidget {
   const NovaProducaoScreen({super.key, this.args = const NovaProducaoArgs()});
 
@@ -18,15 +22,34 @@ class NovaProducaoScreen extends StatefulWidget {
   State<NovaProducaoScreen> createState() => _NovaProducaoScreenState();
 }
 
-class _NovaProducaoScreenState extends State<NovaProducaoScreen> {
+class _NovaProducaoScreenState extends State<NovaProducaoScreen>
+    with PreencherFormulario<NovaProducaoScreen> {
   final _formKey = GlobalKey<FormState>();
   final _quantidade = TextEditingController();
   final _observacoes = TextEditingController();
   late String? _criatorioId = widget.args.criatorioId;
   late String? _coloniaId = widget.args.coloniaId;
   String? _produto = Producao.produtos.first;
-  String? _unidade = Producao.unidades.first;
+  String? _unidade;
   DateTime _data = DateTime.now();
+
+  bool get _editando => widget.args.producaoId != null;
+
+  @override
+  void preencher(AppStore store) {
+    _unidade = store.preferencias.unidadeProducao;
+    final existente = store.producao(widget.args.producaoId);
+    if (existente == null) return;
+    _criatorioId = existente.criatorioId;
+    _coloniaId = existente.coloniaId;
+    _produto = existente.produto;
+    _unidade = existente.unidade;
+    _data = existente.data;
+    final q = existente.quantidade;
+    _quantidade.text =
+        q == q.roundToDouble() ? q.toInt().toString() : q.toString().replaceAll('.', ',');
+    _observacoes.text = existente.observacoes;
+  }
 
   @override
   void dispose() {
@@ -37,26 +60,56 @@ class _NovaProducaoScreenState extends State<NovaProducaoScreen> {
 
   void _salvar() {
     if (!_formKey.currentState!.validate()) return;
-    AppScope.read(context).adicionarProducao(
-      criatorioId: _criatorioId!,
-      coloniaId: _coloniaId,
-      produto: _produto!,
-      quantidade: double.parse(_quantidade.text.replaceAll(',', '.')),
-      unidade: _unidade!,
-      data: _data,
-      observacoes: _observacoes.text,
-    );
-    AppFeedback.sucesso(context, 'Produção registrada com sucesso.');
+    final store = AppScope.read(context);
+    final quantidade = double.parse(_quantidade.text.replaceAll(',', '.'));
+    if (_editando) {
+      store.editarProducao(
+        id: widget.args.producaoId!,
+        criatorioId: _criatorioId!,
+        coloniaId: _coloniaId,
+        produto: _produto!,
+        quantidade: quantidade,
+        unidade: _unidade!,
+        data: _data,
+        observacoes: _observacoes.text,
+      );
+      AppFeedback.sucesso(context, 'Produção atualizada com sucesso.');
+    } else {
+      store.adicionarProducao(
+        criatorioId: _criatorioId!,
+        coloniaId: _coloniaId,
+        produto: _produto!,
+        quantidade: quantidade,
+        unidade: _unidade!,
+        data: _data,
+        observacoes: _observacoes.text,
+      );
+      AppFeedback.sucesso(context, 'Produção registrada com sucesso.');
+    }
     Navigator.of(context).pop();
+  }
+
+  void _excluir() {
+    final store = AppScope.read(context);
+    AppFeedback.confirmarExclusao(
+      context,
+      titulo: 'Excluir registro de produção?',
+      detalhe: 'Os totais serão recalculados.',
+      sucesso: 'Registro de produção excluído.',
+      excluir: () => store.excluirProducao(widget.args.producaoId!),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    if (_editando && store.producao(widget.args.producaoId) == null) {
+      return const TelaNaoEncontrada(titulo: 'Registro não encontrado');
+    }
     final colonias = _criatorioId == null ? <Colonia>[] : store.coloniasDo(_criatorioId!);
 
     return TelaFormulario(
-      titulo: 'Registrar produção',
+      titulo: _editando ? 'Editar produção' : 'Registrar produção',
       formKey: _formKey,
       children: [
         const InfoBanner(
@@ -134,7 +187,11 @@ class _NovaProducaoScreenState extends State<NovaProducaoScreen> {
           textInputAction: TextInputAction.done,
         ),
         const SizedBox(height: AppSpacing.lg),
-        AppButton(rotulo: 'Registrar produção', onPressed: _salvar),
+        AppButton(
+          rotulo: _editando ? 'Salvar alterações' : 'Registrar produção',
+          onPressed: _salvar,
+        ),
+        if (_editando) BotaoExcluir(rotulo: 'Excluir registro', onPressed: _excluir),
       ],
     );
   }

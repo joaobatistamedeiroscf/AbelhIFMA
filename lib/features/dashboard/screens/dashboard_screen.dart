@@ -9,6 +9,7 @@ import '../../../core/theme/tom_visual.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/app_scope.dart';
 import '../../../data/models/models.dart';
+import '../../../data/services/servico_autenticacao.dart';
 import '../../../shared/extensions/visual_extensions.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../home/home_shell.dart';
@@ -16,6 +17,38 @@ import '../../home/home_shell.dart';
 /// 05 — Dashboard / Início.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
+
+  Future<void> _reenviarVerificacao(BuildContext context) async {
+    final store = AppScope.read(context);
+    try {
+      await store.reenviarVerificacao();
+      if (!context.mounted) return;
+      AppFeedback.sucesso(context, 'Enviamos um novo link para ${store.usuario.email}.');
+    } on FalhaAutenticacao catch (falha) {
+      if (!context.mounted) return;
+      AppFeedback.informar(context, 'Não foi possível reenviar', falha.mensagem);
+    }
+  }
+
+  Future<void> _conferirVerificacao(BuildContext context) async {
+    final store = AppScope.read(context);
+    try {
+      final verificado = await store.atualizarVerificacao();
+      if (!context.mounted) return;
+      if (verificado) {
+        AppFeedback.sucesso(context, 'E-mail confirmado. Obrigado!');
+      } else {
+        AppFeedback.informar(
+          context,
+          'Ainda não confirmado',
+          'Abra o link que enviamos para ${store.usuario.email} e toque aqui de novo.',
+        );
+      }
+    } on FalhaAutenticacao catch (falha) {
+      if (!context.mounted) return;
+      AppFeedback.informar(context, 'Não foi possível conferir', falha.mensagem);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,26 +59,24 @@ class DashboardScreen extends StatelessWidget {
         .expand((c) => store.coloniasDo(c.id))
         .where((c) => c.status == StatusColonia.atencao || c.status == StatusColonia.problema)
         .length;
+    final alertas = store.alertas.length;
+    final tipos = store.tiposVisiveis;
+    final usuario = store.usuario;
 
     return Scaffold(
       appBar: AppHeader.logo(
         titulo: 'AbelhIFMA',
         subtitulo: 'Gestão rural inteligente',
         acao: HeaderIconButton(
-          icone: Icons.notifications_none,
+          icone: alertas == 0 ? Icons.notifications_none : Icons.notifications_active_outlined,
           tooltip: 'Notificações',
-          onPressed: () => AppFeedback.informar(
-            context,
-            'Notificações',
-            coloniasEmAtencao == 0
-                ? 'Nenhum alerta no momento.'
-                : '$coloniasEmAtencao colônias precisam de atenção.',
-          ),
+          contador: alertas,
+          onPressed: () => context.abrirNaAba(AppRoutes.notificacoes),
         ),
       ),
       body: PageBody(
         children: [
-          Text('Olá, ${store.usuario.primeiroNome}! 👋', style: AppTextStyles.display),
+          Text('Olá, ${usuario.primeiroNome}! 👋', style: AppTextStyles.display),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Vamos cuidar das suas abelhas.',
@@ -54,6 +85,23 @@ class DashboardScreen extends StatelessWidget {
               color: AppColors.textoSecundario,
             ),
           ),
+          if (store.autenticado && !usuario.emailVerificado) ...[
+            const SizedBox(height: AppSpacing.lg),
+            InfoBanner(
+              icone: Icons.mark_email_unread_outlined,
+              titulo: 'Confirme seu e-mail',
+              texto: 'Enviamos um link de verificação para ${usuario.email}. '
+                  'Toque aqui para reenviar.',
+              onTap: () => _reenviarVerificacao(context),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => _conferirVerificacao(context),
+                child: const Text('Já confirmei'),
+              ),
+            ),
+          ],
           if (store.contaVazia) ...[
             const SizedBox(height: AppSpacing.lg),
             InfoBanner(
@@ -71,16 +119,18 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           LinhaIndicadores(
             indicadores: [
-              StatCard(
-                valor: '${store.criatoriosDoTipo(TipoCriatorio.apiario).length}',
-                rotulo: 'Apiários',
-                tom: TomVisual.amarelo,
-              ),
-              StatCard(
-                valor: '${store.criatoriosDoTipo(TipoCriatorio.meliponario).length}',
-                rotulo: 'Meliponários',
-                tom: TomVisual.verde,
-              ),
+              if (tipos.contains(TipoCriatorio.apiario))
+                StatCard(
+                  valor: '${store.criatoriosDoTipo(TipoCriatorio.apiario).length}',
+                  rotulo: 'Apiários',
+                  tom: TomVisual.amarelo,
+                ),
+              if (tipos.contains(TipoCriatorio.meliponario))
+                StatCard(
+                  valor: '${store.criatoriosDoTipo(TipoCriatorio.meliponario).length}',
+                  rotulo: 'Meliponários',
+                  tom: TomVisual.verde,
+                ),
               StatCard(
                 valor: '${store.totalColonias}',
                 rotulo: 'Colônias',
@@ -97,7 +147,10 @@ class DashboardScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             InfoBanner(
               icone: Icons.warning_amber_rounded,
-              texto: '$coloniasEmAtencao colônias precisam de atenção.',
+              texto: coloniasEmAtencao == 1
+                  ? '1 colônia precisa de atenção.'
+                  : '$coloniasEmAtencao colônias precisam de atenção.',
+              onTap: () => context.abrirNaAba(AppRoutes.notificacoes),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
@@ -141,7 +194,7 @@ class DashboardScreen extends StatelessWidget {
                         ? TomVisual.vermelho
                         : TomVisual.amarelo,
                   ),
-                  onTap: () => HomeShell.irPara(context, AbaHome.tarefas),
+                  onTap: () => context.abrirTelaCheia(AppRoutes.editarTarefa, argumentos: t.id),
                 ),
             ],
           ),

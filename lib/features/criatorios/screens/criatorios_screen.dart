@@ -46,7 +46,10 @@ class _CriatoriosScreenState extends State<CriatoriosScreen> {
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
     final todos = store.criatorios;
-    final lista = store.criatoriosDoTipo(_filtro);
+    final tipos = store.tiposVisiveis;
+    // Com um único tipo de criação, o filtro não se aplica e fica oculto.
+    final filtro = tipos.length > 1 && tipos.contains(_filtro) ? _filtro : null;
+    final lista = store.criatoriosDoTipo(filtro);
     final total = todos.length;
 
     return Scaffold(
@@ -78,13 +81,15 @@ class _CriatoriosScreenState extends State<CriatoriosScreen> {
             )
           : PageBody(
               children: [
-                FiltroChips<TipoCriatorio?>(
-                  opcoes: const [null, ...TipoCriatorio.values],
-                  selecionado: _filtro,
-                  rotuloDe: _rotuloFiltro,
-                  onChanged: (tipo) => setState(() => _filtro = tipo),
-                ),
-                const SizedBox(height: AppSpacing.md),
+                if (tipos.length > 1) ...[
+                  FiltroChips<TipoCriatorio?>(
+                    opcoes: [null, ...tipos],
+                    selecionado: filtro,
+                    rotuloDe: _rotuloFiltro,
+                    onChanged: (tipo) => setState(() => _filtro = tipo),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 if (lista.isEmpty)
                   const CardListaPontuada(itens: [], vazio: 'Nenhum criatório deste tipo.')
                 else

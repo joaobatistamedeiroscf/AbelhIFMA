@@ -8,8 +8,6 @@ import '../../../core/utils/validators.dart';
 import '../../../data/app_scope.dart';
 import '../../../data/services/servico_autenticacao.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../widgets/alerta_auth.dart';
-import '../widgets/auth_icon.dart';
 
 /// 04 — Recuperação de senha (estados Formulário e Sucesso).
 /// O Firebase envia o e-mail de redefinição (em português).
@@ -126,7 +124,7 @@ class _RecuperarSenhaScreenState extends State<RecuperarSenhaScreen> {
               enabled: !_carregando,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.send,
-              prefixIcon: const AuthIcon(AppAssets.iconeEmail),
+              prefixIcon: const IconeSvg(AppAssets.iconeEmail),
               validator: Validators.email,
               errorText: _falha?.campo == CampoAuth.email ? 'Verifique o e-mail informado.' : null,
               onChanged: (_) {
@@ -137,7 +135,7 @@ class _RecuperarSenhaScreenState extends State<RecuperarSenhaScreen> {
           ),
           if (_falha != null) ...[
             const SizedBox(height: AppSpacing.md),
-            AlertaAuth(_falha!.mensagem),
+            AlertaErro(_falha!.mensagem),
           ],
           const SizedBox(height: AppSpacing.xl),
           AppButton(

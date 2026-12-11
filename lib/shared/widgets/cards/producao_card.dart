@@ -10,10 +10,18 @@ import 'app_card.dart';
 
 /// Registro de produção ("Mel • 25/09/2026 — 12 kg").
 class ProducaoCard extends StatelessWidget {
-  const ProducaoCard({super.key, required this.producao, required this.criatorio});
+  const ProducaoCard({
+    super.key,
+    required this.producao,
+    required this.criatorio,
+    this.onTap,
+  });
 
   final Producao producao;
   final Criatorio? criatorio;
+
+  /// Abre a edição do registro.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +29,7 @@ class ProducaoCard extends StatelessWidget {
     final tom = tipo.tom;
     final apiario = tipo == TipoCriatorio.apiario;
     return AppCard(
+      onTap: onTap,
       corFaixa: apiario ? AppColors.amarelo : AppColors.verde,
       child: Row(
         children: [

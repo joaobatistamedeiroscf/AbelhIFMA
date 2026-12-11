@@ -21,19 +21,23 @@ lib/
 ├── data/
 │   ├── models/                  # Criatorio, Colonia, Atividade, Tarefa, Producao...
 │   ├── mock/mock_data.dart      # dados de exemplo do Figma
-│   ├── services/                # autenticação e banco (Firebase e memória)
+│   ├── services/                # autenticação, banco e lembretes
+│   │   ├── firebase/            #   Firebase Auth e Cloud Firestore
+│   │   ├── dispositivo/         #   notificações locais (flutter_local_notifications)
+│   │   └── memoria/             #   versões em memória (testes e demonstração)
 │   ├── app_store.dart           # estado do app (ChangeNotifier)
 │   └── app_scope.dart           # AppScope.of(context) / AppScope.read(context)
 ├── shared/
 │   ├── extensions/              # modelo → cor/ícone do Design System
+│   ├── mixins/                  # comportamentos repetidos das telas (veja abaixo)
 │   └── widgets/                 # biblioteca reutilizável (importe widgets.dart)
 │       ├── buttons/  cards/  chips/  feedback/
 │       ├── inputs/   layout/ lists/  navigation/
 │       └── widgets.dart
 └── features/                    # uma pasta por área do app
-    ├── splash/  auth/  home/  dashboard/
+    ├── splash/  auth/  home/  dashboard/  notificacoes/
     ├── criatorios/  colonias/  revisoes/  manejo/  historico/
-    └── tarefas/  producao/  perfil/
+    └── tarefas/  producao/  perfil/  legal/
 ```
 
 ## Navegação
@@ -42,11 +46,12 @@ lib/
 Splash → Login ─┬─ Cadastro ──────────┐
                 ├─ Recuperar senha    │
                 └─────────────────────┴→ Home (HomeShell)
-                                           ├─ Início
+                                           ├─ Início → Notificações (sino) → Colônia / Tarefa
                                            ├─ Criatórios → Detalhes → Colônias → Colônia → Histórico
-                                           ├─ Tarefas
+                                           ├─ Tarefas (agenda mensal filtra por data)
                                            ├─ Produção
-                                           └─ Perfil → Sair → Login
+                                           └─ Perfil → Editar perfil, Alterar senha, Preferências,
+                                                       Termos, Privacidade, Excluir conta, Sair
 ```
 
 - **HomeShell** dá a cada aba o próprio `Navigator`. Telas de consulta (detalhes,
@@ -56,6 +61,31 @@ Splash → Login ─┬─ Cadastro ──────────┐
   abrem **em tela cheia** com `context.abrirTelaCheia(...)`, sem a barra inferior.
 - Tocar na aba atual volta para a tela inicial dela. O botão voltar do Android volta
   dentro da aba e depois para o Início.
+- **Edição reaproveita o cadastro**: cada formulário recebe o id do registro existente
+  como parâmetro opcional. Sem id, cadastra; com id, abre preenchido, salva as
+  alterações e mostra o botão de excluir.
+
+| Rota de edição | Tela reaproveitada | Argumento |
+| --- | --- | --- |
+| `editarCriatorio` | `NovoCriatorioScreen(criatorioId:)` | id do criatório |
+| `editarColonia` | `NovaColoniaScreen(coloniaId:)` | id da colônia |
+| `editarRevisao` | `NovaRevisaoScreen(atividadeId:)` | id da atividade |
+| `editarManejo` | `RegistrarManejoScreen(atividadeId:)` | id da atividade |
+| `editarTarefa` | `NovaTarefaScreen(tarefaId:)` | id da tarefa |
+| `editarProducao` | `NovaProducaoScreen(args: NovaProducaoArgs(producaoId:))` | id da produção |
+
+Onde editar e excluir:
+
+- **Criatório**: menu ⋮ dos detalhes → Editar / Excluir (cascata num único lote:
+  colônias, histórico delas, produções e tarefas ligadas).
+- **Colônia**: menu ⋮ dos detalhes → Editar colônia / Excluir colônia.
+- **Revisão e manejo**: toque no item do Histórico → edição com "Excluir".
+- **Tarefa**: toque no card (a caixa de seleção continua concluindo) → edição com "Excluir".
+- **Produção**: toque no card da tela Produção ou na lista dos detalhes da colônia.
+
+Toda exclusão pede confirmação (`AppFeedback.confirmar(perigo: true)`) e mostra
+`AppFeedback.sucesso` depois. A remoção acontece 400 ms após fechar a tela, para
+não exibir "não encontrado" durante a animação.
 
 ## Responsividade
 
@@ -91,6 +121,12 @@ Splash → Login ─┬─ Cadastro ──────────┐
 | 20 Produção | `features/producao/screens/producao_screen.dart` |
 | 21 Nova produção | `features/producao/screens/nova_producao_screen.dart` |
 | 22 Perfil | `features/perfil/screens/perfil_screen.dart` |
+| Editar perfil | `features/perfil/screens/editar_perfil_screen.dart` |
+| Alterar senha | `features/perfil/screens/alterar_senha_screen.dart` |
+| Preferências | `features/perfil/screens/preferencias_screen.dart` |
+| Excluir conta | `features/perfil/screens/excluir_conta_screen.dart` |
+| Central de notificações | `features/notificacoes/screens/notificacoes_screen.dart` |
+| Termos / Privacidade | `features/legal/screens/documento_legal_screen.dart` |
 
 As variações Apiário/Meliponário usam **uma única tela**: textos, espécies, tipos de
 caixa e tipos de manejo vêm do enum `TipoCriatorio`.
@@ -100,25 +136,112 @@ caixa e tipos de manejo vêm do enum `TipoCriatorio`.
 | Grupo do Figma | Widget |
 | --- | --- |
 | Botões e ações | `AppButton` (principal, sucesso, secundário, perigo, carregando) |
-| Inputs e selects | `CaixaDeTexto`, `CampoFormulario`, `CampoSelecao`, `CampoData`, `LinhaFormulario` |
+| Inputs e selects | `CaixaDeTexto`, `CampoSenha`, `CampoFormulario`, `CampoSelecao`, `CampoData`, `CampoResponsavel`, `LinhaFormulario`, `IconeSvg` |
 | Chips e filtros | `StatusChip`, `FiltroChips`, `ChipsSelecao`, `StatCard`, `LinhaIndicadores` |
 | Card de criatório | `CriatorioCard`, `CriatorioResumoCard` |
 | Card de colônia | `ColoniaCard` |
 | Card de tarefa | `TarefaCard`, `ProgressoCard` |
 | Navegação | `AppHeader.logo`, `AppHeader.voltar`, `HeaderIconButton`, `AppBottomNav`, `AppSideNav` |
-| Feedback | `InfoBanner`, `AppFeedback.sucesso`, `LoadingIndicator` |
-| Modal e confirmação | `AppFeedback.confirmar`, `AppFeedback.informar` |
+| Feedback | `InfoBanner`, `AlertaErro`, `AppFeedback.sucesso`, `LoadingIndicator` |
+| Agenda | `CalendarioMensal` (dias com tarefas marcados), `ChipRemovivel` (filtro ativo) |
+| Modal e confirmação | `AppFeedback.confirmar`, `AppFeedback.confirmarExclusao`, `AppFeedback.informar`, `AppBottomSheet.abrir`, `BotaoExcluir` |
 | Vazio / Erro / Confirmação | `EmptyState`, `ErrorState`, `SuccessState` |
 | Outros | `AppCard`, `DetalhesCard`, `AcaoRapidaCard`, `TipoSelecaoCard`, `ProducaoCard`, `ItemPontuado`, `TimelineItem`, `MenuGrupo`/`MenuOpcao`, `PageBody`, `TelaFormulario`, `GradeResponsiva`, `FavosDecorativos` |
+
+## Padrões reaproveitados
+
+Cada comportamento que se repetia entre telas fica num lugar só:
+
+| Padrão | Onde está | Quem usa |
+| --- | --- | --- |
+| Excluir com confirmação → sucesso → fechar → apagar | `AppFeedback.confirmarExclusao` | criatório, colônia, revisão, manejo, tarefa, produção |
+| Botão vermelho "Excluir …" no fim da edição | `BotaoExcluir` | as 4 telas de edição com exclusão |
+| Folha inferior com título e largura máxima | `AppBottomSheet.abrir` | agenda de tarefas, registrar atividade |
+| Senha com cadeado e mostrar/ocultar | `CampoSenha` | login, cadastro, alterar senha, excluir conta |
+| Faixa vermelha de erro | `AlertaErro` | telas de autenticação e de conta |
+| Responsável sugerido ou digitado | `CampoResponsavel` | revisão, manejo |
+| Preencher o formulário de edição uma vez | mixin `PreencherFormulario` (`preencher(store)`) | todos os formulários de cadastro/edição e Preferências |
+| Carregando + erro do Firebase Auth | mixin `AcaoDeConta` (`executar`, `falha`, `carregando`) | editar perfil, alterar senha, excluir conta |
+| Valor salvo fora da lista de opções | `CampoSelecao` e `ChipsSelecao` acrescentam o valor atual | edições de registros antigos |
+| Data salva fora do intervalo permitido | `CampoData` amplia o intervalo para incluir o valor | edições de datas passadas/futuras |
+
+Regra prática: se um trecho de interface aparece em duas telas, ele vira um widget em
+`shared/widgets/` (exportado por `widgets.dart`); se é um comportamento de `State`,
+vira um mixin em `shared/mixins/`.
 
 ## Dados
 
 Login pelo **Firebase Authentication** e dados no **Cloud Firestore**, em
 `usuarios/{uid}/...`, atualizados em tempo real. As telas só falam com o
-`AppStore`. Ele recebe um serviço de autenticação e um de banco de dados: o
-Firebase em `main.dart` e versões em memória nos testes
-(`AppStore.demonstracao()`). Detalhes, regras de segurança e mensagens de erro
-estão em `docs/firebase.md`.
+`AppStore`. Ele recebe três serviços:
+
+| Contrato | App real (`main.dart`) | Testes / demonstração |
+| --- | --- | --- |
+| `ServicoAutenticacao` | `FirebaseAuthService` | `AuthEmMemoria` |
+| `BancoDeDados` | `FirestoreBancoDeDados` | `BancoEmMemoria` |
+| `ServicoLembretes` | `LembretesLocais` | `LembretesEmMemoria` |
+
+Regras do `AppStore`:
+
+- Escritas geram o id com `novoId`, chamam `_gravar` (sem `await`) e retornam na hora;
+  falhas chegam pelo stream `erros` (faixa vermelha no `app.dart`).
+- Editar usa `Salvar(mesclar: true)`; apagar usa `Excluir`; mais de um documento vai
+  num único lote.
+- Exceções: `atualizarNome`, `alterarSenha` e `excluirConta` são `async` e lançam
+  `FalhaAutenticacao`, porque a tela precisa mostrar o erro (senha atual errada etc.).
+
+Detalhes do Firebase, das regras e das mensagens de erro em `docs/firebase.md`;
+coleções e campos em `docs/banco-de-dados.md`.
+
+## Revisão e status da colônia
+
+A revisão grava todos os campos (responsável, força, rainha, cria, alimento, estado da
+colmeia ou condição do ninho e da entrada, números e observações) em `atividades`.
+Se for a revisão mais recente da colônia, ela atualiza a colônia: força, rainha,
+detalhes, data da última revisão e **status** (`AppStore.statusAposRevisao`):
+
+- força "Fraca", rainha "Não", cria "Sem cria" ou alimento "Baixa" → **Atenção**;
+- nenhum desses problemas → **Ativa**;
+- colônia **Inativa** continua Inativa.
+
+O campo Responsável sugere o nome do usuário logado, quem já fez registros e "Equipe
+IFMA", e tem a opção "Outro (digitar nome)".
+
+## Lembretes de tarefas
+
+- `LembretesLocais` usa `flutter_local_notifications` + `timezone` (Android e iOS).
+  Na web e no desktop os métodos não fazem nada.
+- O lembrete dispara no dia da tarefa, no horário das Preferências (padrão 8:00), em
+  modo inexato (`inexactAllowWhileIdle`), que não exige a permissão de alarme exato.
+- Agenda ao criar, reagenda ao editar ou reabrir, cancela ao concluir ou excluir.
+  Ao receber as tarefas do banco e ao mudar o horário, o store refaz todos os
+  lembretes (cobre alterações feitas em outro aparelho).
+- A permissão de notificação (Android 13+ e iOS) é pedida uma vez, ao abrir o Início.
+
+## Preferências
+
+Gravadas no campo `preferencias` de `usuarios/{uid}`: horário dos lembretes, unidade
+padrão de produção e tipo de criação. O tipo de criação (`TipoCriacao`) define
+`AppStore.tiposVisiveis`: a escolha do tipo de criatório, os filtros de Criatórios e
+Produção e os indicadores do Início mostram só o que se aplica.
+
+## Produção
+
+Os totais nunca somam massa com volume: `totaisPorUnidade` devolve `kg` (kg + g) e `L`
+(L + ml) separados, exibidos como "120 kg • 0,5 L". A tela Produção tem também o
+resumo por produto. A variação mensal considera apenas kg.
+
+## Central de notificações
+
+O sino do Início mostra quantos alertas existem e abre `NotificacoesScreen`. Os
+alertas (`AppStore.alertas`) são calculados, não gravados: colônias em Atenção ou
+Problema, tarefas atrasadas, tarefas de hoje e colônias (não inativas) sem revisão
+há mais de 30 dias. Cada alerta abre a colônia ou a edição da tarefa.
+
+## Idioma
+
+`flutter_localizations` com `locale: pt-BR`: calendários, seletor de hora e textos do
+Material em português.
 
 ## Como verificar
 
@@ -128,3 +251,11 @@ flutter analyze
 flutter test
 flutter run -d edge
 ```
+
+Testes:
+
+- `test/widget_test.dart`: login, cadastro, navegação, responsividade.
+- `test/fluxos_test.dart`: editar e excluir (cascata), revisão e status, lembretes,
+  agenda, produção por unidade, perfil, preferências, senha, excluir conta, alertas
+  e as telas novas (inclusive sem overflow em 320 px).
+- `test/modelos_test.dart`: `toMap`/`fromFirestore` de todos os modelos.

@@ -19,22 +19,14 @@ class ColoniaDetalhesScreen extends StatelessWidget {
 
   final String coloniaId;
 
-  Future<void> _excluir(BuildContext context, Colonia colonia) async {
-    final confirmado = await AppFeedback.confirmar(
+  void _excluir(BuildContext context, Colonia colonia) {
+    final store = AppScope.read(context);
+    AppFeedback.confirmarExclusao(
       context,
       titulo: 'Excluir colônia?',
-      mensagem: 'Esta ação não poderá ser desfeita. O histórico será removido.',
-      rotuloConfirmar: 'Excluir',
-      perigo: true,
-    );
-    if (!confirmado || !context.mounted) return;
-    final store = AppScope.read(context);
-    AppFeedback.sucesso(context, 'Colônia ${colonia.identificacao} excluída.');
-    Navigator.of(context).pop();
-    // Remove após a animação de saída, evitando exibir "não encontrada".
-    Future<void>.delayed(
-      const Duration(milliseconds: 400),
-      () => store.excluirColonia(colonia.id),
+      detalhe: 'O histórico será removido.',
+      sucesso: 'Colônia ${colonia.identificacao} excluída.',
+      excluir: () => store.excluirColonia(colonia.id),
     );
   }
 
@@ -48,6 +40,8 @@ class ColoniaDetalhesScreen extends StatelessWidget {
     }
     final tipo = criatorio.tipo;
     final atividades = store.atividadesDa(colonia.id).take(3).toList();
+    final producoes = store.producoesDaColonia(colonia.id);
+    final totaisProducao = store.totaisPorUnidade(coloniaId: colonia.id);
 
     void historico() => context.abrirNaAba(AppRoutes.historico, argumentos: colonia.id);
 
@@ -59,10 +53,14 @@ class ColoniaDetalhesScreen extends StatelessWidget {
           tooltip: 'Mais opções',
           icon: const Icon(Icons.more_vert),
           onSelected: (opcao) {
+            if (opcao == 'editar') {
+              context.abrirTelaCheia(AppRoutes.editarColonia, argumentos: colonia.id);
+            }
             if (opcao == 'historico') historico();
             if (opcao == 'excluir') _excluir(context, colonia);
           },
           itemBuilder: (_) => const [
+            PopupMenuItem(value: 'editar', child: Text('Editar colônia')),
             PopupMenuItem(value: 'historico', child: Text('Ver histórico')),
             PopupMenuItem(
               value: 'excluir',
@@ -122,6 +120,8 @@ class ColoniaDetalhesScreen extends StatelessWidget {
               ('Origem', colonia.origem),
               ('Força', colonia.forca),
               ('Presença da rainha', colonia.presencaRainha),
+              if (colonia.ultimaRevisao != null)
+                ('Última revisão', Formatters.data(colonia.ultimaRevisao!)),
               for (final item in colonia.detalhes.entries) (item.key, item.value),
             ],
           ),
@@ -136,6 +136,39 @@ class ColoniaDetalhesScreen extends StatelessWidget {
                   titulo: '${a.titulo} • ${Formatters.diaMesAbreviado(a.data)}',
                   subtitulo: a.descricao,
                   onTap: historico,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TituloSecao(
+            'Produção',
+            rotuloAcao: 'Registrar',
+            onAcao: () => context.abrirTelaCheia(
+              AppRoutes.novaProducao,
+              argumentos: NovaProducaoArgs(criatorioId: criatorio.id, coloniaId: colonia.id),
+            ),
+          ),
+          CardListaPontuada(
+            vazio: 'Nenhuma produção registrada para esta colônia.',
+            itens: [
+              if (producoes.isNotEmpty)
+                ItemPontuado(
+                  corPonto: AppColors.verde,
+                  titulo: 'Total: ${Formatters.totais(totaisProducao)}',
+                  subtitulo: '${producoes.length} '
+                      '${producoes.length == 1 ? 'registro' : 'registros'}',
+                ),
+              for (final p in producoes)
+                ItemPontuado(
+                  corPonto: tipo.tom.destaque,
+                  titulo: '${p.produto} • ${Formatters.data(p.data)}',
+                  subtitulo: p.observacoes.isEmpty ? null : p.observacoes,
+                  trailing: StatusChip(
+                    texto: '${Formatters.quantidade(p.quantidade)} ${p.unidade}',
+                    tom: TomVisual.verde,
+                    comPonto: false,
+                  ),
+                  onTap: () => context.abrirTelaCheia(AppRoutes.editarProducao, argumentos: p.id),
                 ),
             ],
           ),

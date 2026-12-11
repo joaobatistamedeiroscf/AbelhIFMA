@@ -13,12 +13,6 @@ import '../../../shared/widgets/widgets.dart';
 class PerfilScreen extends StatelessWidget {
   const PerfilScreen({super.key});
 
-  void _emBreve(BuildContext context, String recurso) => AppFeedback.informar(
-        context,
-        recurso,
-        'Este recurso estará disponível em uma próxima versão do AbelhIFMA.',
-      );
-
   Future<void> _sair(BuildContext context) async {
     final confirmado = await AppFeedback.confirmar(
       context,
@@ -62,7 +56,7 @@ class PerfilScreen extends StatelessWidget {
         acao: HeaderIconButton(
           icone: Icons.settings_outlined,
           tooltip: 'Configurações',
-          onPressed: () => _emBreve(context, 'Configurações'),
+          onPressed: () => context.abrirTelaCheia(AppRoutes.preferencias),
         ),
       ),
       body: PageBody(
@@ -70,36 +64,57 @@ class PerfilScreen extends StatelessWidget {
         children: [
           AppCard(
             sombra: false,
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.amarelo, width: 3),
-                  ),
-                  child: const AppLogo(),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(usuario.nome, style: AppTextStyles.subtitle.copyWith(fontWeight: FontWeight.w700)),
-                      Text(
-                        usuario.email,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.body.copyWith(
-                          fontSize: 13,
-                          color: AppColors.textoSecundario,
-                        ),
+                Row(
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.amarelo, width: 3),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      StatusChip(texto: usuario.papel, tom: TomVisual.verde),
-                    ],
-                  ),
+                      child: const AppLogo(),
+                    ),
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            usuario.nome.isEmpty ? usuario.primeiroNome : usuario.nome,
+                            style: AppTextStyles.subtitle.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            usuario.email,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.body.copyWith(
+                              fontSize: 13,
+                              color: AppColors.textoSecundario,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                // Etiquetas na largura toda do card: cabem mesmo em 320 px.
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    StatusChip(texto: usuario.papel, tom: TomVisual.verde),
+                    StatusChip(
+                      texto: store.preferencias.tipoCriacao.rotulo,
+                      tom: TomVisual.amarelo,
+                    ),
+                    if (store.autenticado && !usuario.emailVerificado)
+                      const StatusChip(texto: 'E-mail não confirmado', tom: TomVisual.vermelho),
+                  ],
                 ),
               ],
             ),
@@ -109,17 +124,17 @@ class PerfilScreen extends StatelessWidget {
               MenuOpcao(
                 icone: Icons.manage_accounts_outlined,
                 rotulo: 'Editar perfil',
-                onTap: () => _emBreve(context, 'Editar perfil'),
+                onTap: () => context.abrirTelaCheia(AppRoutes.editarPerfil),
               ),
               MenuOpcao(
                 icone: Icons.key_outlined,
                 rotulo: 'Alterar senha',
-                onTap: () => context.abrirTelaCheia(AppRoutes.recuperarSenha),
+                onTap: () => context.abrirTelaCheia(AppRoutes.alterarSenha),
               ),
               MenuOpcao(
                 icone: Icons.tune,
                 rotulo: 'Preferências',
-                onTap: () => _emBreve(context, 'Preferências'),
+                onTap: () => context.abrirTelaCheia(AppRoutes.preferencias),
               ),
               MenuOpcao(
                 icone: store.possuiDadosDeExemplo
@@ -147,13 +162,19 @@ class PerfilScreen extends StatelessWidget {
               ),
               MenuOpcao(
                 icone: Icons.description_outlined,
-                rotulo: 'Termos',
-                onTap: () => _emBreve(context, 'Termos de uso'),
+                rotulo: 'Termos de uso',
+                onTap: () => context.abrirTelaCheia(AppRoutes.termos),
               ),
               MenuOpcao(
                 icone: Icons.verified_user_outlined,
                 rotulo: 'Política de privacidade',
-                onTap: () => _emBreve(context, 'Política de privacidade'),
+                onTap: () => context.abrirTelaCheia(AppRoutes.privacidade),
+              ),
+              MenuOpcao(
+                icone: Icons.person_remove_outlined,
+                rotulo: 'Excluir conta',
+                destrutiva: true,
+                onTap: () => context.abrirTelaCheia(AppRoutes.excluirConta),
               ),
               MenuOpcao(
                 icone: Icons.logout,

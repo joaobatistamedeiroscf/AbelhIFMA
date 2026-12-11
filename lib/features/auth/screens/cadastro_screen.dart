@@ -10,8 +10,6 @@ import '../../../core/utils/validators.dart';
 import '../../../data/app_scope.dart';
 import '../../../data/services/servico_autenticacao.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../widgets/alerta_auth.dart';
-import '../widgets/auth_icon.dart';
 import '../widgets/auth_layout.dart';
 
 /// 03 — Cadastro. Cria a conta no Firebase Auth e o perfil no Firestore.
@@ -115,34 +113,30 @@ class _CadastroScreenState extends State<CadastroScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
-                  prefixIcon: const AuthIcon(AppAssets.iconeEmail),
+                  prefixIcon: const IconeSvg(AppAssets.iconeEmail),
                   validator: Validators.email,
                   errorText: _erroDoCampo(CampoAuth.email),
                   onChanged: _limparErro,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                CaixaDeTexto(
-                  label: 'Senha',
+                CampoSenha(
+                  rotulo: 'Senha',
                   hint: 'Mínimo de 8 caracteres',
                   controller: _senha,
                   enabled: !_carregando,
-                  obscureText: true,
-                  textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.newPassword],
-                  prefixIcon: const AuthIcon(AppAssets.iconeCadeado),
                   validator: Validators.senha,
                   errorText: _erroDoCampo(CampoAuth.senha),
                   onChanged: _limparErro,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                CaixaDeTexto(
-                  label: 'Confirmar senha',
+                CampoSenha(
+                  rotulo: 'Confirmar senha',
                   hint: 'Repita sua senha',
                   controller: _confirmacao,
                   enabled: !_carregando,
-                  obscureText: true,
                   textInputAction: TextInputAction.done,
-                  prefixIcon: const AuthIcon(AppAssets.iconeCadeado),
+                  autofillHints: null,
                   validator: (v) => v != _senha.text ? 'As senhas não conferem.' : null,
                   onFieldSubmitted: (_) => _criarConta(),
                 ),
@@ -151,7 +145,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
           ),
           if (_falha != null) ...[
             const SizedBox(height: AppSpacing.md),
-            AlertaAuth(_falha!.mensagem),
+            AlertaErro(_falha!.mensagem),
           ],
           const SizedBox(height: AppSpacing.sm),
           CheckboxListTile(
@@ -165,9 +159,31 @@ class _CadastroScreenState extends State<CadastroScreen> {
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text(
-              'Li e concordo com os termos.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.carvao),
+            title: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Li e concordo com os ',
+                  style: AppTextStyles.caption.copyWith(color: AppColors.carvao),
+                ),
+                // O link abre os termos sem marcar a caixa.
+                GestureDetector(
+                  key: const ValueKey('link-termos'),
+                  onTap: () => context.abrirTelaCheia(AppRoutes.termos),
+                  child: Text(
+                    'termos de uso',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.verde,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+                Text(
+                  '.',
+                  style: AppTextStyles.caption.copyWith(color: AppColors.carvao),
+                ),
+              ],
             ),
             subtitle: _mostrarErroTermos
                 ? Text(

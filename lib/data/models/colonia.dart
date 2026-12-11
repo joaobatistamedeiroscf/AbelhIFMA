@@ -59,6 +59,9 @@ class Colonia {
   final Map<String, String> detalhes;
   final DateTime? ultimaRevisao;
 
+  /// "Confirmada" (revisão/cadastro antigo) ou "Sim" contam como presente.
+  bool get rainhaPresente => presencaRainha == 'Confirmada' || presencaRainha == 'Sim';
+
   Map<String, dynamic> toMap() => {
         'criatorioId': criatorioId,
         'identificacao': identificacao,

@@ -10,16 +10,25 @@ import '../chips/status_chip.dart';
 import 'app_card.dart';
 
 /// Card de tarefa com caixa de seleção para concluir.
+///
+/// A caixa conclui/reabre a tarefa; tocar no restante do card chama
+/// [onTap] (abre a edição) ou, sem ele, também alterna a conclusão.
 class TarefaCard extends StatelessWidget {
   const TarefaCard({
     super.key,
     required this.tarefa,
     required this.onAlternar,
+    this.onTap,
     this.subtitulo,
+    this.agora,
   });
 
   final Tarefa tarefa;
   final VoidCallback onAlternar;
+  final VoidCallback? onTap;
+
+  /// Referência de "hoje" (padrão: agora).
+  final DateTime? agora;
 
   /// Normalmente o nome do criatório.
   final String? subtitulo;
@@ -27,17 +36,22 @@ class TarefaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final concluida = tarefa.concluida;
-    final atrasada = !concluida &&
-        tarefa.data.isBefore(DateTime.now().subtract(const Duration(days: 1)));
+    final referencia = agora ?? DateTime.now();
+    final hoje = DateTime(referencia.year, referencia.month, referencia.day);
+    final atrasada = !concluida && tarefa.data.isBefore(hoje);
     final corData = concluida
         ? AppColors.verde
         : atrasada
             ? AppColors.erro
             : AppColors.dourado;
-    final textoData = concluida ? 'Concluída' : Formatters.dataRelativa(tarefa.data);
+    final textoData = concluida
+        ? 'Concluída'
+        : '${Formatters.dataRelativa(tarefa.data, agora: referencia)}'
+            '${atrasada ? ' • atrasada' : ''}';
 
     return AppCard(
-      onTap: onAlternar,
+      onTap: onTap ?? onAlternar,
+      semanticLabel: onTap == null ? null : 'Editar tarefa ${tarefa.titulo}',
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

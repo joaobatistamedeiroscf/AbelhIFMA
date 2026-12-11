@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/routes/app_navigation.dart';
+import '../../../app/routes/app_routes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
@@ -9,6 +11,7 @@ import '../../../shared/extensions/visual_extensions.dart';
 import '../../../shared/widgets/widgets.dart';
 
 /// 16 — Histórico da colônia em linha do tempo, agrupado por mês.
+/// Tocar num registro abre a edição (com a opção de excluir).
 class HistoricoScreen extends StatefulWidget {
   const HistoricoScreen({super.key, required this.coloniaId});
 
@@ -33,6 +36,7 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
     final store = AppScope.of(context);
     final colonia = store.colonia(widget.coloniaId);
     if (colonia == null) return const TelaNaoEncontrada(titulo: 'Colônia não encontrada');
+    final apiario = store.criatorio(colonia.criatorioId)?.tipo != TipoCriatorio.meliponario;
 
     var atividades = store
         .atividadesDa(colonia.id)
@@ -66,7 +70,14 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           if (atividades.isEmpty)
-            const CardListaPontuada(itens: [], vazio: 'Nenhum registro neste filtro.'),
+            const CardListaPontuada(itens: [], vazio: 'Nenhum registro neste filtro.')
+          else ...[
+            Text(
+              'Toque em um registro para editar ou excluir.',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           for (final grupo in grupos.entries) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -84,6 +95,13 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
                 etiqueta: grupo.value[i].etiqueta,
                 tom: grupo.value[i].tom,
                 ultimo: i == grupo.value.length - 1,
+                detalhes: grupo.value[i].linhasDetalhe(apiario: apiario),
+                onTap: () => context.abrirTelaCheia(
+                  grupo.value[i].tipo == TipoAtividade.revisao
+                      ? AppRoutes.editarRevisao
+                      : AppRoutes.editarManejo,
+                  argumentos: grupo.value[i].id,
+                ),
               ),
             const SizedBox(height: AppSpacing.lg),
           ],

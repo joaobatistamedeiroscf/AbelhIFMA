@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Ícone SVG exportado do Figma para os campos de autenticação.
-class AuthIcon extends StatelessWidget {
-  const AuthIcon(this.asset, {super.key, this.tamanho = 18});
+/// Ícone SVG exportado do Figma (e-mail, cadeado, alerta...).
+class IconeSvg extends StatelessWidget {
+  const IconeSvg(this.asset, {super.key, this.tamanho = 18});
 
   final String asset;
   final double tamanho;

@@ -4,12 +4,12 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import 'auth_icon.dart';
+import '../inputs/icone_svg.dart';
 
-/// Faixa vermelha com o erro retornado pelo Firebase
-/// ("Senha incorreta.", "Este e-mail já está cadastrado."...).
-class AlertaAuth extends StatelessWidget {
-  const AlertaAuth(this.mensagem, {super.key});
+/// Faixa vermelha com uma mensagem de erro (ex.: retornada pelo Firebase:
+/// "Senha incorreta.", "Este e-mail já está cadastrado."...).
+class AlertaErro extends StatelessWidget {
+  const AlertaErro(this.mensagem, {super.key});
 
   final String mensagem;
 
@@ -24,7 +24,7 @@ class AlertaAuth extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const AuthIcon(AppAssets.iconeAlerta, tamanho: 16),
+              const IconeSvg(AppAssets.iconeAlerta, tamanho: 16),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

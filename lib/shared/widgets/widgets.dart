@@ -6,6 +6,7 @@ export 'app_logo.dart';
 
 // Botões
 export 'buttons/app_button.dart';
+export 'buttons/botao_excluir.dart';
 
 // Cards
 export 'cards/acao_rapida_card.dart';
@@ -20,11 +21,13 @@ export 'cards/tarefa_card.dart';
 export 'cards/tipo_selecao_card.dart';
 
 // Chips
+export 'chips/chip_removivel.dart';
 export 'chips/chips_selecao.dart';
 export 'chips/filtro_chips.dart';
 export 'chips/status_chip.dart';
 
 // Feedback
+export 'feedback/alerta_erro.dart';
 export 'feedback/app_feedback.dart';
 export 'feedback/empty_state.dart';
 export 'feedback/info_banner.dart';
@@ -32,11 +35,16 @@ export 'feedback/status_views.dart';
 
 // Campos de formulário
 export 'inputs/caixa_de_texto.dart';
+export 'inputs/calendario_mensal.dart';
 export 'inputs/campo_data.dart';
 export 'inputs/campo_formulario.dart';
+export 'inputs/campo_responsavel.dart';
 export 'inputs/campo_selecao.dart';
+export 'inputs/campo_senha.dart';
+export 'inputs/icone_svg.dart';
 
 // Layout
+export 'layout/app_bottom_sheet.dart';
 export 'layout/app_header.dart';
 export 'layout/favos_decorativos.dart';
 export 'layout/form_row.dart';

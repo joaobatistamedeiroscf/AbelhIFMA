@@ -5,6 +5,9 @@ import '../../../core/utils/formatters.dart';
 import 'input_styles.dart';
 
 /// Campo de data que abre o calendário ao ser tocado.
+///
+/// O intervalo [primeiraData]–[ultimaData] sempre inclui o [valor] atual, para
+/// uma data já salva (ex.: tarefa de ontem) continuar editável.
 class CampoData extends StatelessWidget {
   const CampoData({
     super.key,
@@ -21,12 +24,15 @@ class CampoData extends StatelessWidget {
   final DateTime? primeiraData;
   final DateTime? ultimaData;
 
+  static DateTime _menor(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
+  static DateTime _maior(DateTime a, DateTime b) => a.isAfter(b) ? a : b;
+
   Future<void> _selecionar(BuildContext context) async {
     final escolhida = await showDatePicker(
       context: context,
       initialDate: valor,
-      firstDate: primeiraData ?? DateTime(2000),
-      lastDate: ultimaData ?? DateTime(2100),
+      firstDate: _menor(primeiraData ?? DateTime(2000), valor),
+      lastDate: _maior(ultimaData ?? DateTime(2100), valor),
       helpText: rotulo,
       cancelText: 'Cancelar',
       confirmText: 'Confirmar',

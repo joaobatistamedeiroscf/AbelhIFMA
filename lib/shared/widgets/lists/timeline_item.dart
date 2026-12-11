@@ -18,6 +18,8 @@ class TimelineItem extends StatelessWidget {
     required this.etiqueta,
     required this.tom,
     this.ultimo = false,
+    this.detalhes = const [],
+    this.onTap,
   });
 
   final String dia;
@@ -29,6 +31,12 @@ class TimelineItem extends StatelessWidget {
 
   /// Oculta o trilho abaixo do último item.
   final bool ultimo;
+
+  /// Linhas extras ("Situação da cria: Normal", "Responsável: João").
+  final List<String> detalhes;
+
+  /// Abre a edição do registro.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
@@ -69,6 +77,7 @@ class TimelineItem extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.only(bottom: ultimo ? 0 : AppSpacing.xl),
                 child: AppCard(
+                  onTap: onTap,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -86,6 +95,11 @@ class TimelineItem extends StatelessWidget {
                           color: AppColors.textoSecundario,
                         ),
                       ),
+                      for (final linha in detalhes)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(linha, style: AppTextStyles.caption),
+                        ),
                     ],
                   ),
                 ),

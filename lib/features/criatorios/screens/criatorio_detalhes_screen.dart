@@ -3,18 +3,35 @@ import 'package:flutter/material.dart';
 import '../../../app/routes/app_navigation.dart';
 import '../../../app/routes/app_router.dart';
 import '../../../app/routes/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/tom_visual.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/app_scope.dart';
+import '../../../data/models/models.dart';
 import '../../../shared/extensions/visual_extensions.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../widgets/registrar_atividade_sheet.dart';
 
 /// 10 — Detalhes do criatório.
 class CriatorioDetalhesScreen extends StatelessWidget {
   const CriatorioDetalhesScreen({super.key, required this.criatorioId});
 
   final String criatorioId;
+
+  void _excluir(BuildContext context, Criatorio criatorio) {
+    final store = AppScope.read(context);
+    final colonias = store.coloniasDo(criatorio.id).length;
+    AppFeedback.confirmarExclusao(
+      context,
+      titulo: 'Excluir ${criatorio.tipo.nome.toLowerCase()}?',
+      detalhe: 'Serão apagados também '
+          '${colonias == 1 ? '1 colônia' : '$colonias colônias'}, o histórico delas, '
+          'as produções e as tarefas ligadas a "${criatorio.nome}".',
+      sucesso: '${criatorio.nome} excluído.',
+      excluir: () => store.excluirCriatorio(criatorio.id),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +42,8 @@ class CriatorioDetalhesScreen extends StatelessWidget {
     final colonias = store.coloniasDo(criatorio.id);
     final atividades = store.atividadesDoCriatorio(criatorio.id).take(4).toList();
     final variacao = store.variacaoMensal(criatorioId: criatorio.id);
-    final producaoMes = store.producaoNoMes(store.agora, criatorioId: criatorio.id);
+    final totais = store.totaisPorUnidade(criatorioId: criatorio.id);
+    final totaisMes = store.totaisPorUnidade(criatorioId: criatorio.id, mes: store.agora);
 
     void novaColonia() => context.abrirTelaCheia(AppRoutes.novaColonia, argumentos: criatorio.id);
 
@@ -36,17 +54,29 @@ class CriatorioDetalhesScreen extends StatelessWidget {
         acao: PopupMenuButton<String>(
           tooltip: 'Mais opções',
           icon: const Icon(Icons.more_vert),
-          onSelected: (opcao) => switch (opcao) {
-            'colonias' => context.abrirNaAba(AppRoutes.colonias, argumentos: criatorio.id),
-            'producao' => context.abrirTelaCheia(
-                AppRoutes.novaProducao,
-                argumentos: NovaProducaoArgs(criatorioId: criatorio.id),
-              ),
-            _ => null,
+          onSelected: (opcao) {
+            switch (opcao) {
+              case 'editar':
+                context.abrirTelaCheia(AppRoutes.editarCriatorio, argumentos: criatorio.id);
+              case 'colonias':
+                context.abrirNaAba(AppRoutes.colonias, argumentos: criatorio.id);
+              case 'producao':
+                context.abrirTelaCheia(
+                  AppRoutes.novaProducao,
+                  argumentos: NovaProducaoArgs(criatorioId: criatorio.id),
+                );
+              case 'excluir':
+                _excluir(context, criatorio);
+            }
           },
           itemBuilder: (_) => const [
+            PopupMenuItem(value: 'editar', child: Text('Editar')),
             PopupMenuItem(value: 'colonias', child: Text('Ver colônias')),
             PopupMenuItem(value: 'producao', child: Text('Registrar produção')),
+            PopupMenuItem(
+              value: 'excluir',
+              child: Text('Excluir', style: TextStyle(color: AppColors.erro)),
+            ),
           ],
         ),
       ),
@@ -61,7 +91,7 @@ class CriatorioDetalhesScreen extends StatelessWidget {
                 tom: TomVisual.verde,
               ),
               StatCard(
-                valor: '${Formatters.quantidade(store.producaoTotal(criatorioId: criatorio.id))} kg',
+                valor: Formatters.totais(totais),
                 rotulo: 'Produção',
                 tom: TomVisual.cinza,
               ),
@@ -77,7 +107,7 @@ class CriatorioDetalhesScreen extends StatelessWidget {
                 variante: VarianteBotao.secundario,
                 onPressed: colonias.isEmpty
                     ? novaColonia
-                    : () => context.abrirNaAba(AppRoutes.colonias, argumentos: criatorio.id),
+                    : () => abrirRegistrarAtividade(context, colonias: colonias),
               ),
             ],
           ),
@@ -116,6 +146,7 @@ class CriatorioDetalhesScreen extends StatelessWidget {
                     texto: Formatters.diaMesAbreviado(a.data),
                     tom: TomVisual.amarelo,
                   ),
+                  onTap: () => context.abrirNaAba(AppRoutes.historico, argumentos: a.coloniaId),
                 ),
             ],
           ),
@@ -124,7 +155,7 @@ class CriatorioDetalhesScreen extends StatelessWidget {
             icone: Icons.balance_outlined,
             tom: TomVisual.verde,
             titulo: 'Produção em ${Formatters.mesExtenso(store.agora)}',
-            texto: '${Formatters.quantidade(producaoMes)} kg de mel'
+            texto: '${Formatters.totais(totaisMes)}'
                 '${variacao == null ? '' : ' • ${variacao >= 0 ? '+' : ''}${variacao.round()}% no mês'}',
             onTap: () => context.abrirTelaCheia(
               AppRoutes.novaProducao,

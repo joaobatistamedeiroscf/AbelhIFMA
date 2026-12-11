@@ -4,6 +4,9 @@ import '../../../core/theme/app_colors.dart';
 import 'input_styles.dart';
 
 /// Lista suspensa ("Select") com o mesmo visual dos campos compactos.
+///
+/// Se [valor] não estiver em [opcoes] (ex.: um valor antigo, salvo antes de a
+/// lista mudar), ele é acrescentado ao fim, para a edição não perdê-lo.
 class CampoSelecao<T> extends StatelessWidget {
   const CampoSelecao({
     super.key,
@@ -26,6 +29,13 @@ class CampoSelecao<T> extends StatelessWidget {
   final String hint;
   final FormFieldValidator<T>? validator;
 
+  List<T> get _opcoesComValor {
+    final atual = valor;
+    if (atual == null || opcoes.contains(atual)) return opcoes;
+    if (atual is String && atual.isEmpty) return opcoes;
+    return [...opcoes, atual];
+  }
+
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,7 +47,7 @@ class CampoSelecao<T> extends StatelessWidget {
               // A chave recria o campo quando o valor muda por fora
               // (ex.: trocar o criatório limpa a colônia selecionada).
               key: ValueKey<Object?>(valor),
-              initialValue: opcoes.contains(valor) ? valor : null,
+              initialValue: _opcoesComValor.contains(valor) ? valor : null,
               isExpanded: true,
               validator: validator,
               onChanged: onChanged,
@@ -47,7 +57,7 @@ class CampoSelecao<T> extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               decoration: InputStyles.compacto(hint: hint),
               items: [
-                for (final opcao in opcoes)
+                for (final opcao in _opcoesComValor)
                   DropdownMenuItem<T>(
                     value: opcao,
                     child: Text(

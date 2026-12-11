@@ -37,7 +37,16 @@ class FirebaseAuthService implements ServicoAutenticacao {
         );
         final user = credencial.user!;
         await user.updateDisplayName(nome.trim());
-        return Usuario(id: user.uid, nome: nome.trim(), email: user.email ?? email.trim());
+        // O cadastro não depende do envio: se falhar, o Início oferece reenviar.
+        try {
+          await user.sendEmailVerification();
+        } catch (_) {}
+        return Usuario(
+          id: user.uid,
+          nome: nome.trim(),
+          email: user.email ?? email.trim(),
+          emailVerificado: user.emailVerified,
+        );
       });
 
   @override
@@ -47,17 +56,89 @@ class FirebaseAuthService implements ServicoAutenticacao {
   @override
   Future<void> sair() => _auth.signOut();
 
+  User get _user {
+    final user = _auth.currentUser;
+    if (user == null) throw traduzir('no-current-user');
+    return user;
+  }
+
+  @override
+  Future<Usuario> atualizarNome(String nome) => _executar(() async {
+        final user = _user;
+        await user.updateDisplayName(nome.trim());
+        await user.reload();
+        return _converter(_auth.currentUser) ?? _converter(user)!;
+      });
+
+  @override
+  Future<void> reautenticar(String senhaAtual) => _executar(() async {
+        final user = _user;
+        final credencial = EmailAuthProvider.credential(
+          email: user.email ?? '',
+          password: senhaAtual,
+        );
+        try {
+          await user.reauthenticateWithCredential(credencial);
+        } on FirebaseAuthException catch (e) {
+          // Aqui "credencial inválida" só pode ser a senha atual.
+          if (const ['wrong-password', 'invalid-credential', 'INVALID_LOGIN_CREDENTIALS']
+              .contains(e.code)) {
+            throw FalhaAutenticacao(
+              'Senha atual incorreta.',
+              campo: CampoAuth.senha,
+              codigo: e.code,
+            );
+          }
+          rethrow;
+        }
+      });
+
+  @override
+  Future<void> alterarSenha({required String senhaAtual, required String novaSenha}) async {
+    await reautenticar(senhaAtual);
+    await _executar(() async {
+      try {
+        await _user.updatePassword(novaSenha);
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'weak-password' || e.code == 'password-does-not-meet-requirements') {
+          throw FalhaAutenticacao(
+            'Senha fraca. Use pelo menos 8 caracteres, com letras e números.',
+            campo: CampoAuth.novaSenha,
+            codigo: e.code,
+          );
+        }
+        rethrow;
+      }
+    });
+  }
+
+  @override
+  Future<void> enviarVerificacaoEmail() =>
+      _executar(() => _user.sendEmailVerification());
+
+  @override
+  Future<Usuario?> recarregar() => _executar(() async {
+        await _auth.currentUser?.reload();
+        return _converter(_auth.currentUser);
+      });
+
+  @override
+  Future<void> excluirConta() => _executar(() => _user.delete());
+
   static Usuario? _converter(User? user) => user == null
       ? null
       : Usuario(
           id: user.uid,
           nome: user.displayName ?? '',
           email: user.email ?? '',
+          emailVerificado: user.emailVerified,
         );
 
   static Future<T> _executar<T>(Future<T> Function() acao) async {
     try {
       return await acao();
+    } on FalhaAutenticacao {
+      rethrow;
     } on FirebaseAuthException catch (e) {
       throw traduzir(e.code);
     } catch (_) {
@@ -117,6 +198,14 @@ class FirebaseAuthService implements ServicoAutenticacao {
           ),
         'network-request-failed' => FalhaAutenticacao(
             'Sem conexão com a internet. Verifique sua rede.',
+            codigo: codigo,
+          ),
+        'requires-recent-login' || 'user-token-expired' => FalhaAutenticacao(
+            'Por segurança, saia e entre novamente antes de repetir esta ação.',
+            codigo: codigo,
+          ),
+        'no-current-user' || 'user-mismatch' => FalhaAutenticacao(
+            'Sua sessão expirou. Entre novamente.',
             codigo: codigo,
           ),
         'operation-not-allowed' => FalhaAutenticacao(

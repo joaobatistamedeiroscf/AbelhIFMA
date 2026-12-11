@@ -46,11 +46,32 @@ abstract final class Formatters {
     };
   }
 
-  /// 12 → "12", 12.5 → "12,5"
+  /// 12 → "12", 12.5 → "12,5", 0.25 → "0,25" (até duas casas).
   static String quantidade(double valor) {
-    if (valor == valor.roundToDouble()) return valor.toInt().toString();
-    return valor.toStringAsFixed(1).replaceAll('.', ',');
+    final arredondado = (valor * 100).round() / 100;
+    if (arredondado == arredondado.roundToDouble()) return arredondado.toInt().toString();
+    var texto = arredondado.toStringAsFixed(2);
+    if (texto.endsWith('0')) texto = texto.substring(0, texto.length - 1);
+    return texto.replaceAll('.', ',');
   }
+
+  /// {"kg": 12, "L": 2.5} → "12 kg • 2,5 L". Sem valores, devolve [vazio].
+  static String totais(Map<String, double> totais, {String vazio = '0 kg'}) =>
+      totais.isEmpty
+          ? vazio
+          : totais.entries.map((e) => '${quantidade(e.value)} ${e.key}').join(' • ');
+
+  /// 8, 0 → "8:00"
+  static String hora(int hora, int minuto) => '$hora:${_doisDigitos(minuto)}';
+
+  /// "sexta-feira, 12 de dezembro"
+  static String diaPorExtenso(DateTime data) =>
+      '${_diasDaSemana[data.weekday - 1]}, ${data.day} de ${mesExtenso(data)}';
+
+  static const _diasDaSemana = [
+    'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira',
+    'sexta-feira', 'sábado', 'domingo',
+  ];
 
   /// Converte "30/09/2026" em [DateTime]. Retorna null se inválido.
   static DateTime? parseData(String texto) {

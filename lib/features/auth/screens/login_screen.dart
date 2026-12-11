@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../app/routes/app_navigation.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/constants/app_assets.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/validators.dart';
@@ -12,8 +11,6 @@ import '../../../data/app_store.dart';
 import '../../../data/mock/mock_data.dart';
 import '../../../data/services/servico_autenticacao.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../widgets/alerta_auth.dart';
-import '../widgets/auth_icon.dart';
 import '../widgets/auth_layout.dart';
 
 /// 02 — Login (estados Vazio, Preenchido, Senha incorreta e Carregando).
@@ -35,7 +32,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
-  bool _ocultarSenha = true;
   bool _carregando = false;
   FalhaAutenticacao? _falha;
 
@@ -105,33 +101,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.username],
-                  prefixIcon: const AuthIcon(AppAssets.iconeEmail),
+                  prefixIcon: const IconeSvg(AppAssets.iconeEmail),
                   enabled: !_carregando,
                   validator: Validators.email,
                   errorText: _erroDoCampo(CampoAuth.email),
                   onChanged: _limparErro,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                CaixaDeTexto(
+                CampoSenha(
                   key: const ValueKey('senha'),
-                  label: 'Senha',
+                  rotulo: 'Senha',
                   hint: 'Digite sua senha',
                   controller: _senhaController,
-                  obscureText: _ocultarSenha,
                   textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  prefixIcon: const AuthIcon(AppAssets.iconeCadeado),
-                  suffixIcon: IconButton(
-                    tooltip: _ocultarSenha ? 'Mostrar senha' : 'Ocultar senha',
-                    onPressed: _carregando
-                        ? null
-                        : () => setState(() => _ocultarSenha = !_ocultarSenha),
-                    icon: Icon(
-                      _ocultarSenha ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      size: 20,
-                      color: AppColors.textoSecundario,
-                    ),
-                  ),
                   enabled: !_carregando,
                   errorText: _erroDoCampo(CampoAuth.senha),
                   validator: (valor) =>
@@ -141,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 if (_falha != null) ...[
                   const SizedBox(height: AppSpacing.md),
-                  AlertaAuth(_falha!.mensagem),
+                  AlertaErro(_falha!.mensagem),
                 ],
               ],
             ),

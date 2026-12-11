@@ -39,6 +39,16 @@ class _HomeShellState extends State<HomeShell> {
     for (final aba in AbaHome.values) aba: GlobalKey<NavigatorState>(),
   };
 
+  @override
+  void initState() {
+    super.initState();
+    // Lembretes de tarefa: pede a permissão de notificação (Android 13+/iOS)
+    // uma vez por sessão, depois do login.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppScope.read(context).pedirPermissaoLembretes();
+    });
+  }
+
   Widget _raizDa(AbaHome aba) => switch (aba) {
         AbaHome.inicio => const DashboardScreen(),
         AbaHome.criatorios => const CriatoriosScreen(),

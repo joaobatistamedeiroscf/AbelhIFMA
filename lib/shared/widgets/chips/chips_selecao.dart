@@ -7,6 +7,8 @@ import '../../../core/theme/app_text_styles.dart';
 
 /// Grupo de opções de escolha única em forma de chips, quebrando linha
 /// conforme a largura ("Tipo de manejo", "Prioridade").
+///
+/// Se [selecionado] não estiver em [opcoes], ele aparece como último chip.
 class ChipsSelecao<T> extends StatelessWidget {
   const ChipsSelecao({
     super.key,
@@ -35,6 +37,7 @@ class ChipsSelecao<T> extends StatelessWidget {
         runSpacing: AppSpacing.sm,
         children: [
           for (final opcao in opcoes) _chip(opcao),
+          if (selecionado != null && !opcoes.contains(selecionado)) _chip(selecionado as T),
         ],
       );
 

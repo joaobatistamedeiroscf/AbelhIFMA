@@ -5,8 +5,9 @@ import '../banco_de_dados.dart';
 /// [BancoDeDados] sobre o Cloud Firestore.
 ///
 /// As telas atualizam na hora: o Firestore emite o novo estado localmente
-/// assim que uma escrita é feita, mesmo antes de chegar ao servidor
-/// (e funciona offline no Android/iOS, sincronizando depois).
+/// assim que uma escrita é feita, mesmo antes de chegar ao servidor.
+/// Com a persistência ativada em `main.dart`, funciona offline no
+/// Android, no iOS e na web, sincronizando quando a conexão voltar.
 class FirestoreBancoDeDados implements BancoDeDados {
   FirestoreBancoDeDados([FirebaseFirestore? firestore])
       : _db = firestore ?? FirebaseFirestore.instance;
@@ -26,6 +27,14 @@ class FirestoreBancoDeDados implements BancoDeDados {
           );
 
   @override
+  Stream<Documento?> observarDocumento(String colecao, String id) =>
+      _db.collection(colecao).doc(id).snapshots().map(
+            (doc) => doc.exists
+                ? Documento(doc.id, _converter(doc.data() ?? {}) as Map<String, dynamic>)
+                : null,
+          );
+
+  @override
   Future<void> gravar(List<Escrita> escritas) async {
     if (escritas.isEmpty) return;
     // Lotes do Firestore aceitam até 500 operações.
@@ -35,7 +44,15 @@ class FirestoreBancoDeDados implements BancoDeDados {
         final ref = _db.collection(escrita.colecao).doc(escrita.id);
         switch (escrita) {
           case Salvar(:final dados, :final mesclar):
-            lote.set(ref, dados, SetOptions(merge: mesclar));
+            // mergeFields: cada campo enviado é gravado por inteiro e os
+            // outros campos do documento ficam como estão (igual ao banco
+            // em memória). Com merge: true, mapas como `detalhes` seriam
+            // mesclados chave a chave e chaves removidas nunca sumiriam.
+            lote.set(
+              ref,
+              dados,
+              mesclar ? SetOptions(mergeFields: dados.keys.toList()) : null,
+            );
           case Excluir():
             lote.delete(ref);
         }

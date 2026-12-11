@@ -9,6 +9,10 @@ abstract interface class BancoDeDados {
   /// Emite a lista completa de documentos sempre que a coleção mudar.
   Stream<List<Documento>> observar(String colecao);
 
+  /// Emite o documento `colecao/id` sempre que ele mudar (null se não existir).
+  /// Usado para o perfil (`usuarios/{uid}`), que não é uma subcoleção.
+  Stream<Documento?> observarDocumento(String colecao, String id);
+
   /// Aplica todas as escritas de uma vez (tudo ou nada).
   Future<void> gravar(List<Escrita> escritas);
 }
@@ -30,7 +34,11 @@ sealed class Escrita {
   final String id;
 }
 
-/// Cria ou substitui o documento. Com [mesclar], altera só os campos enviados.
+/// Cria ou substitui o documento.
+///
+/// Com [mesclar], altera só os campos enviados (no primeiro nível): os demais
+/// campos do documento continuam como estão, e cada campo enviado é gravado
+/// por inteiro (um mapa como `detalhes` substitui o anterior).
 class Salvar extends Escrita {
   const Salvar(super.colecao, super.id, this.dados, {this.mesclar = false});
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
@@ -55,6 +56,10 @@ class _AbelhIFMAState extends State<AbelhIFMA> {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'AbelhIFMA',
+          // Calendários, seletor de hora e textos do Material em português.
+          locale: const Locale('pt', 'BR'),
+          supportedLocales: const [Locale('pt', 'BR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: AppTheme.light,
           scaffoldMessengerKey: _mensagens,
           initialRoute: widget.initialRoute,

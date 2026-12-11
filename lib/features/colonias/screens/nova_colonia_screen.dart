@@ -4,21 +4,30 @@ import '../../../core/constants/opcoes_formulario.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/app_scope.dart';
+import '../../../data/app_store.dart';
 import '../../../data/models/models.dart';
 import '../../../shared/extensions/visual_extensions.dart';
+import '../../../shared/mixins/preencher_formulario.dart';
 import '../../../shared/widgets/widgets.dart';
 
-/// 12 — Nova colônia (Apiário / Meliponário).
+/// 12 — Nova colônia (Apiário / Meliponário) / Editar colônia.
+///
+/// Informe [criatorioId] para cadastrar ou [coloniaId] para editar.
 class NovaColoniaScreen extends StatefulWidget {
-  const NovaColoniaScreen({super.key, required this.criatorioId});
+  const NovaColoniaScreen({super.key, this.criatorioId, this.coloniaId})
+      : assert(criatorioId != null || coloniaId != null);
 
-  final String criatorioId;
+  final String? criatorioId;
+
+  /// Colônia a editar. Nulo = cadastro.
+  final String? coloniaId;
 
   @override
   State<NovaColoniaScreen> createState() => _NovaColoniaScreenState();
 }
 
-class _NovaColoniaScreenState extends State<NovaColoniaScreen> {
+class _NovaColoniaScreenState extends State<NovaColoniaScreen>
+    with PreencherFormulario<NovaColoniaScreen> {
   final _formKey = GlobalKey<FormState>();
   final _identificacao = TextEditingController();
   // Apiário: quadros / quadros de cria. Meliponário: discos de cria / potes.
@@ -33,23 +42,45 @@ class _NovaColoniaScreenState extends State<NovaColoniaScreen> {
   String? _rainha = 'Sim';
   String? _forca = 'Forte';
   String? _condicao;
-  bool _iniciado = false;
+
+  bool get _editando => widget.coloniaId != null;
+
+  /// Rótulos dos detalhes que este formulário edita, por tipo.
+  static (String, String, String) _rotulosDetalhes(bool apiario) => apiario
+      ? ('Quantidade de quadros', 'Quadros de cria', 'Alimento')
+      : ('Discos de cria', 'Potes de alimento', 'Condição do ninho');
+
+  String? get _criatorioId =>
+      widget.criatorioId ?? AppScope.read(context).colonia(widget.coloniaId)?.criatorioId;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_iniciado) return;
-    _iniciado = true;
-    final store = AppScope.read(context);
-    final criatorio = store.criatorio(widget.criatorioId);
+  void preencher(AppStore store) {
+    final existente = store.colonia(widget.coloniaId);
+    final criatorio = store.criatorio(widget.criatorioId ?? existente?.criatorioId);
     if (criatorio == null) return;
     final tipo = criatorio.tipo;
-    _identificacao.text = store.proximaIdentificacao(criatorio);
-    _especie = tipo.especies.first;
-    _tipoCaixa = tipo.tiposCaixa.first;
-    _condicao = tipo == TipoCriatorio.apiario
-        ? OpcoesFormulario.alimentoApiario.first
-        : OpcoesFormulario.condicaoNinho.first;
+    final apiario = tipo == TipoCriatorio.apiario;
+    final opcoesCondicao =
+        apiario ? OpcoesFormulario.alimentoApiario : OpcoesFormulario.condicaoNinho;
+    if (existente == null) {
+      _identificacao.text = store.proximaIdentificacao(criatorio);
+      _especie = tipo.especies.first;
+      _tipoCaixa = tipo.tiposCaixa.first;
+      _condicao = opcoesCondicao.first;
+      return;
+    }
+    final (rotulo1, rotulo2, rotuloCondicao) = _rotulosDetalhes(apiario);
+    _identificacao.text = existente.identificacao;
+    _especie = existente.especie;
+    _tipoCaixa = existente.tipoCaixa;
+    _origem = existente.origem;
+    _dataInstalacao = existente.dataInstalacao;
+    _status = existente.status;
+    _forca = existente.forca;
+    _rainha = existente.rainhaPresente ? 'Sim' : 'Não';
+    _numero1.text = existente.detalhes[rotulo1] ?? '';
+    _numero2.text = existente.detalhes[rotulo2] ?? '';
+    _condicao = existente.detalhes[rotuloCondicao] ?? opcoesCondicao.first;
   }
 
   @override
@@ -62,39 +93,66 @@ class _NovaColoniaScreenState extends State<NovaColoniaScreen> {
 
   void _salvar(Criatorio criatorio) {
     if (!_formKey.currentState!.validate()) return;
+    final store = AppScope.read(context);
     final apiario = criatorio.tipo == TipoCriatorio.apiario;
-    AppScope.read(context).adicionarColonia(
-      criatorioId: criatorio.id,
-      identificacao: _identificacao.text,
-      especie: _especie!,
-      tipoCaixa: _tipoCaixa!,
-      origem: _origem!,
-      dataInstalacao: _dataInstalacao,
-      status: _status!,
-      forca: _forca!,
-      presencaRainha: _rainha!,
-      detalhes: {
-        if (_numero1.text.isNotEmpty)
-          (apiario ? 'Quantidade de quadros' : 'Discos de cria'): _numero1.text,
-        if (_numero2.text.isNotEmpty)
-          (apiario ? 'Quadros de cria' : 'Potes de alimento'): _numero2.text,
-        (apiario ? 'Alimento' : 'Condição do ninho'): _condicao!,
-      },
-    );
-    AppFeedback.sucesso(context, 'Colônia salva com sucesso.');
+    final (rotulo1, rotulo2, rotuloCondicao) = _rotulosDetalhes(apiario);
+    final doFormulario = {
+      if (_numero1.text.isNotEmpty) rotulo1: _numero1.text,
+      if (_numero2.text.isNotEmpty) rotulo2: _numero2.text,
+      rotuloCondicao: _condicao!,
+    };
+    final existente = store.colonia(widget.coloniaId);
+    if (existente != null) {
+      store.editarColonia(
+        id: existente.id,
+        identificacao: _identificacao.text,
+        especie: _especie!,
+        tipoCaixa: _tipoCaixa!,
+        origem: _origem!,
+        dataInstalacao: _dataInstalacao,
+        status: _status!,
+        forca: _forca!,
+        presencaRainha: _rainha!,
+        // Mantém os detalhes vindos das revisões e troca os deste formulário.
+        detalhes: {
+          for (final e in existente.detalhes.entries)
+            if (e.key != rotulo1 && e.key != rotulo2 && e.key != rotuloCondicao) e.key: e.value,
+          ...doFormulario,
+        },
+      );
+      AppFeedback.sucesso(context, 'Colônia atualizada com sucesso.');
+    } else {
+      store.adicionarColonia(
+        criatorioId: criatorio.id,
+        identificacao: _identificacao.text,
+        especie: _especie!,
+        tipoCaixa: _tipoCaixa!,
+        origem: _origem!,
+        dataInstalacao: _dataInstalacao,
+        status: _status!,
+        forca: _forca!,
+        presencaRainha: _rainha!,
+        detalhes: doFormulario,
+      );
+      AppFeedback.sucesso(context, 'Colônia salva com sucesso.');
+    }
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final criatorio = AppScope.of(context).criatorio(widget.criatorioId);
+    final store = AppScope.of(context);
+    if (_editando && store.colonia(widget.coloniaId) == null) {
+      return const TelaNaoEncontrada(titulo: 'Colônia não encontrada');
+    }
+    final criatorio = store.criatorio(_criatorioId);
     if (criatorio == null) return const TelaNaoEncontrada(titulo: 'Criatório não encontrado');
     final tipo = criatorio.tipo;
     final apiario = tipo == TipoCriatorio.apiario;
     String? obrigatorio(Object? v) => v == null ? 'Selecione.' : null;
 
     return TelaFormulario(
-      titulo: 'Nova colônia',
+      titulo: _editando ? 'Editar colônia' : 'Nova colônia',
       subtitulo: '${criatorio.nome} • ${tipo.sufixo}',
       formKey: _formKey,
       children: [
@@ -187,7 +245,10 @@ class _NovaColoniaScreenState extends State<NovaColoniaScreen> {
           validator: obrigatorio,
         ),
         const SizedBox(height: AppSpacing.lg),
-        AppButton(rotulo: 'Salvar colônia', onPressed: () => _salvar(criatorio)),
+        AppButton(
+          rotulo: _editando ? 'Salvar alterações' : 'Salvar colônia',
+          onPressed: () => _salvar(criatorio),
+        ),
       ],
     );
   }

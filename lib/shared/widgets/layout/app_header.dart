@@ -107,11 +107,15 @@ class HeaderIconButton extends StatelessWidget {
     required this.icone,
     required this.tooltip,
     required this.onPressed,
+    this.contador = 0,
   });
 
   final IconData icone;
   final String tooltip;
   final VoidCallback? onPressed;
+
+  /// Número exibido num selo sobre o ícone (0 = sem selo).
+  final int contador;
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -121,6 +125,11 @@ class HeaderIconButton extends StatelessWidget {
           backgroundColor: AppColors.fundo,
           fixedSize: const Size(40, 40),
         ),
-        icon: Icon(icone, size: 20, color: AppColors.carvao),
+        icon: Badge(
+          isLabelVisible: contador > 0,
+          backgroundColor: AppColors.erro,
+          label: Text(contador > 99 ? '99+' : '$contador'),
+          child: Icon(icone, size: 20, color: AppColors.carvao),
+        ),
       );
 }

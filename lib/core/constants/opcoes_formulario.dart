@@ -15,5 +15,8 @@ abstract final class OpcoesFormulario {
     'Com pragas',
   ];
   static const condicaoEntrada = ['Livre', 'Parcialmente obstruída', 'Obstruída'];
-  static const responsaveis = ['João Silva', 'Maria Souza', 'Equipe IFMA'];
+
+  /// Opção do campo "Responsável" que libera a digitação de outro nome.
+  /// Os nomes sugeridos vêm de `AppStore.responsaveisSugeridos`.
+  static const outroResponsavel = 'Outro (digitar nome)';
 }

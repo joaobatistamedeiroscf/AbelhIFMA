@@ -38,10 +38,19 @@ class Producao {
   final DateTime data;
   final String observacoes;
 
-  /// Quantidade convertida para kg (ou L), usada nos totais.
+  /// Quantidade convertida para kg (massa) ou L (volume), usada nos totais.
   double get quantidadeBase => switch (unidade) {
         'g' || 'ml' => quantidade / 1000,
         _ => quantidade,
+      };
+
+  /// Unidade dos totais: "kg" para kg/g e "L" para L/ml.
+  /// Massa e volume nunca são somados entre si.
+  String get unidadeBase => unidadeBaseDe(unidade);
+
+  static String unidadeBaseDe(String unidade) => switch (unidade) {
+        'L' || 'ml' => 'L',
+        _ => 'kg',
       };
 
   Map<String, dynamic> toMap() => {

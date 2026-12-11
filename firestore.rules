@@ -1,16 +1,167 @@
 rules_version = '2';
 
-// Cada usuário só lê e grava os próprios dados:
-//   usuarios/{uid}                      → perfil
+// Regras do AbelhIFMA. Cada usuário só lê e grava os próprios dados:
+//   usuarios/{uid}                      → perfil e preferências
 //   usuarios/{uid}/criatorios/{id}
 //   usuarios/{uid}/colonias/{id}
-//   usuarios/{uid}/atividades/{id}
+//   usuarios/{uid}/atividades/{id}      → revisões e manejos
 //   usuarios/{uid}/tarefas/{id}
 //   usuarios/{uid}/producoes/{id}
+//
+// Gravações são validadas pelo documento resultante (request.resource.data):
+// só campos conhecidos, tipos corretos e campos obrigatórios presentes.
+// Campos novos opcionais aceitam ausência, para não recusar documentos
+// antigos ao editá-los. Qualquer outro caminho é negado.
+// Publicar: firebase deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /usuarios/{uid}/{documento=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+    function dono(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // ── Tipos ──────────────────────────────────────────────
+    function texto(d, campo, maximo) {
+      return campo in d && d[campo] is string && d[campo].size() <= maximo;
+    }
+    function textoPreenchido(d, campo, maximo) {
+      return texto(d, campo, maximo) && d[campo].size() > 0;
+    }
+    function textoOpcional(d, campo, maximo) {
+      return !(campo in d) || (d[campo] is string && d[campo].size() <= maximo);
+    }
+    // Vínculo opcional (criatorioId/coloniaId): ausente, nulo ou texto.
+    function idOpcional(d, campo) {
+      return !(campo in d) || d[campo] == null
+          || (d[campo] is string && d[campo].size() <= 200);
+    }
+    function data(d, campo) {
+      return campo in d && d[campo] is timestamp;
+    }
+    function dataOpcional(d, campo) {
+      return !(campo in d) || d[campo] == null || d[campo] is timestamp;
+    }
+    function mapaOpcional(d, campo) {
+      return !(campo in d) || (d[campo] is map && d[campo].size() <= 60);
+    }
+    function booleano(d, campo) {
+      return campo in d && d[campo] is bool;
+    }
+
+    // ── Documentos ─────────────────────────────────────────
+    function perfilValido(d) {
+      return d.keys().hasOnly(['nome', 'email', 'papel', 'criadoEm', 'preferencias'])
+          && textoOpcional(d, 'nome', 120)
+          && textoOpcional(d, 'email', 320)
+          && textoOpcional(d, 'papel', 60)
+          && dataOpcional(d, 'criadoEm')
+          && (!('preferencias' in d) || preferenciasValidas(d.preferencias));
+    }
+
+    function preferenciasValidas(p) {
+      return p is map
+          && p.keys().hasOnly(['horaLembrete', 'minutoLembrete', 'unidadeProducao', 'tipoCriacao'])
+          && (!('horaLembrete' in p)
+              || (p.horaLembrete is int && p.horaLembrete >= 0 && p.horaLembrete <= 23))
+          && (!('minutoLembrete' in p)
+              || (p.minutoLembrete is int && p.minutoLembrete >= 0 && p.minutoLembrete <= 59))
+          && (!('unidadeProducao' in p) || p.unidadeProducao in ['kg', 'g', 'L', 'ml'])
+          && (!('tipoCriacao' in p)
+              || p.tipoCriacao in ['apicultura', 'meliponicultura', 'ambos']);
+    }
+
+    function criatorioValido(d) {
+      return d.keys().hasOnly(['nome', 'tipo', 'localizacao', 'municipio', 'estado',
+                               'descricao', 'observacoes'])
+          && textoPreenchido(d, 'nome', 120)
+          && d.tipo in ['apiario', 'meliponario']
+          && texto(d, 'localizacao', 200)
+          && texto(d, 'municipio', 120)
+          && texto(d, 'estado', 2)
+          && textoOpcional(d, 'descricao', 1000)
+          && textoOpcional(d, 'observacoes', 1000);
+    }
+
+    function coloniaValida(d) {
+      return d.keys().hasOnly(['criatorioId', 'identificacao', 'especie', 'tipoCaixa',
+                               'origem', 'dataInstalacao', 'status', 'forca',
+                               'presencaRainha', 'detalhes', 'ultimaRevisao'])
+          && textoPreenchido(d, 'criatorioId', 200)
+          && textoPreenchido(d, 'identificacao', 40)
+          && texto(d, 'especie', 120)
+          && texto(d, 'tipoCaixa', 120)
+          && texto(d, 'origem', 120)
+          && data(d, 'dataInstalacao')
+          && d.status in ['ativa', 'atencao', 'problema', 'inativa']
+          && texto(d, 'forca', 40)
+          && texto(d, 'presencaRainha', 40)
+          && mapaOpcional(d, 'detalhes')
+          && dataOpcional(d, 'ultimaRevisao');
+    }
+
+    function atividadeValida(d) {
+      return d.keys().hasOnly(['coloniaId', 'tipo', 'titulo', 'descricao', 'data',
+                               'responsavel', 'observacoes', 'dados'])
+          && textoPreenchido(d, 'coloniaId', 200)
+          && d.tipo in ['revisao', 'manejo']
+          && textoPreenchido(d, 'titulo', 120)
+          && texto(d, 'descricao', 2000)
+          && data(d, 'data')
+          && textoOpcional(d, 'responsavel', 120)
+          && textoOpcional(d, 'observacoes', 2000)
+          && mapaOpcional(d, 'dados');
+    }
+
+    function tarefaValida(d) {
+      return d.keys().hasOnly(['titulo', 'descricao', 'criatorioId', 'coloniaId', 'data',
+                               'prioridade', 'concluida', 'lembrete'])
+          && textoPreenchido(d, 'titulo', 200)
+          && textoOpcional(d, 'descricao', 1000)
+          && idOpcional(d, 'criatorioId')
+          && idOpcional(d, 'coloniaId')
+          && data(d, 'data')
+          && d.prioridade in ['baixa', 'media', 'alta']
+          && booleano(d, 'concluida')
+          && booleano(d, 'lembrete');
+    }
+
+    function producaoValida(d) {
+      return d.keys().hasOnly(['criatorioId', 'coloniaId', 'produto', 'quantidade',
+                               'unidade', 'data', 'observacoes'])
+          && textoPreenchido(d, 'criatorioId', 200)
+          && idOpcional(d, 'coloniaId')
+          && textoPreenchido(d, 'produto', 60)
+          && d.quantidade is number && d.quantidade >= 0
+          && d.unidade in ['kg', 'g', 'L', 'ml']
+          && data(d, 'data')
+          && textoOpcional(d, 'observacoes', 1000);
+    }
+
+    // ── Caminhos ───────────────────────────────────────────
+    match /usuarios/{uid} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid) && perfilValido(request.resource.data);
+
+      match /criatorios/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && criatorioValido(request.resource.data);
+      }
+      match /colonias/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && coloniaValida(request.resource.data);
+      }
+      match /atividades/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && atividadeValida(request.resource.data);
+      }
+      match /tarefas/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && tarefaValida(request.resource.data);
+      }
+      match /producoes/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && producaoValida(request.resource.data);
+      }
     }
   }
 }
