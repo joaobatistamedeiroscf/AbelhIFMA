@@ -64,6 +64,21 @@ void main() {
       expect(lido.rainhaPresente, isTrue);
     });
 
+    test('nomes antigos de caixa viram o nome atual', () {
+      Colonia ler(String caixa) => Colonia.fromFirestore('x', {'tipoCaixa': caixa});
+      expect(ler('INPA').tipoCaixa, 'INPA (Fernando Oliveira)');
+      expect(ler('Fernando Oliveira').tipoCaixa, 'INPA (Fernando Oliveira)');
+      expect(ler('Nordestina').tipoCaixa, 'Nordestina (baiana)');
+      expect(ler('Top bar').tipoCaixa, 'Top bar (queniana)');
+      expect(ler('Langstroth').tipoCaixa, 'Langstroth');
+      for (final tipo in TipoCriatorio.values) {
+        expect(tipo.tiposCaixa.toSet(), hasLength(tipo.tiposCaixa.length));
+        for (final caixa in tipo.tiposCaixa) {
+          expect(NomesDeCaixa.normalizar(caixa), caixa);
+        }
+      }
+    });
+
     test('tolerante a campos ausentes e tipos errados', () {
       final lido = Colonia.fromFirestore('x', {
         'status': 'sumiu',

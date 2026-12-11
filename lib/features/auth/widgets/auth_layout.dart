@@ -20,7 +20,12 @@ class AuthLayout extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    // Altura do teclado. O Scaffold encolhe o corpo quando o teclado abre
+    // (para o formulário rolar até o campo focado); os favos descem essa
+    // mesma altura e continuam presos ao rodapé da tela, atrás do teclado.
+    final teclado = MediaQuery.viewInsetsOf(context).bottom;
+    return Scaffold(
         backgroundColor: AppColors.branco,
         body: SafeArea(
           child: Center(
@@ -28,8 +33,14 @@ class AuthLayout extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: AppSpacing.maxFormWidth),
               child: Stack(
                 fit: StackFit.expand,
+                clipBehavior: Clip.none,
                 children: [
-                  const Positioned(left: 0, right: 0, bottom: 0, child: FavosDecorativos()),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: -teclado,
+                    child: const FavosDecorativos(),
+                  ),
                   SingleChildScrollView(
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
@@ -63,4 +74,5 @@ class AuthLayout extends StatelessWidget {
           ),
         ),
       );
+  }
 }

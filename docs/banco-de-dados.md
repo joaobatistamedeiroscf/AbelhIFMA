@@ -59,7 +59,7 @@ Convenções:
 | --- | --- | --- |
 | `criatorioId` | string | criatório dono |
 | `identificacao` | string | "A-001", "M-003" |
-| `especie`, `tipoCaixa`, `origem` | string | |
+| `especie`, `tipoCaixa`, `origem` | string | caixas listadas em `TipoCriatorio.tiposCaixa`; nomes antigos ("INPA", "Fernando Oliveira", "Nordestina", "Top bar") são convertidos na leitura por `NomesDeCaixa.normalizar` |
 | `dataInstalacao` | timestamp | |
 | `status` | `ativa` \| `atencao` \| `problema` \| `inativa` | recalculado pela revisão mais recente |
 | `forca` | string | "Forte", "Média", "Fraca" |

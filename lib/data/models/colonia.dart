@@ -1,4 +1,5 @@
 import 'serializacao.dart';
+import 'tipo_criatorio.dart';
 
 enum StatusColonia {
   ativa('Ativa'),
@@ -34,7 +35,7 @@ class Colonia {
         criatorioId: Ler.texto(dados['criatorioId']),
         identificacao: Ler.texto(dados['identificacao']),
         especie: Ler.texto(dados['especie']),
-        tipoCaixa: Ler.texto(dados['tipoCaixa']),
+        tipoCaixa: NomesDeCaixa.normalizar(Ler.texto(dados['tipoCaixa'])),
         origem: Ler.texto(dados['origem']),
         dataInstalacao: Ler.data(dados['dataInstalacao']),
         status: Ler.enumPorNome(StatusColonia.values, dados['status'], StatusColonia.ativa),

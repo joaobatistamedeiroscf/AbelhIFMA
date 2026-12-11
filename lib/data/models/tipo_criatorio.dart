@@ -15,7 +15,16 @@ enum TipoCriatorio {
     tituloManejo: 'Manejo para abelhas Apis',
     prefixoColonia: 'A',
     especies: ['Apis mellifera', 'Apis mellifera ligustica', 'Apis mellifera carnica'],
-    tiposCaixa: ['Langstroth', 'Schenk', 'Top bar'],
+    tiposCaixa: [
+      'Langstroth',
+      'Langstroth (núcleo)',
+      'Schenk',
+      'Dadant',
+      'Schirmer',
+      'Top bar (queniana)',
+      'Warré',
+      'Rústica (cortiço)',
+    ],
     tiposManejo: [
       'Alimentação', 'Inspeção', 'Adição de melgueira', 'Retirada de melgueira',
       'Colheita', 'Troca de rainha', 'Divisão', 'União', 'Controle sanitário', 'Outro',
@@ -34,7 +43,18 @@ enum TipoCriatorio {
     tituloManejo: 'Manejo para abelhas sem ferrão',
     prefixoColonia: 'M',
     especies: ['Jataí', 'Uruçu', 'Mandaçaia', 'Tiúba', 'Manduri'],
-    tiposCaixa: ['INPA', 'Nordestina', 'Fernando Oliveira'],
+    // A caixa INPA é o modelo Portugal-Araújo modificado por Fernando
+    // Oliveira e Warwick Kerr: "INPA" e "Fernando Oliveira" são a mesma.
+    // "Nordestina" e "Baiana" também são o mesmo modelo horizontal.
+    tiposCaixa: [
+      'INPA (Fernando Oliveira)',
+      'Nordestina (baiana)',
+      'PNN (Nogueira-Neto)',
+      'Uberlândia',
+      'UTOB',
+      'Horizontal (cabocla)',
+      'Rústica (cortiço)',
+    ],
     tiposManejo: [
       'Alimentação', 'Divisão', 'Multiplicação', 'Transferência', 'Troca de caixa',
       'Resgate', 'Formação de colônia', 'Manejo do ninho', 'Colheita',
@@ -75,4 +95,34 @@ enum TipoCriatorio {
   final List<String> tiposManejo;
 
   String get nomeMaiusculo => nome.toUpperCase();
+}
+
+/// Nomes antigos ou alternativos de caixas → nome usado nas listas.
+///
+/// Usado na leitura das colônias, para registros salvos com nomes antigos
+/// ("INPA", "Fernando Oliveira", "Top bar"...) aparecerem com o nome atual
+/// sem precisar alterar o banco.
+abstract final class NomesDeCaixa {
+  static const _apelidos = {
+    'inpa': 'INPA (Fernando Oliveira)',
+    'fernando oliveira': 'INPA (Fernando Oliveira)',
+    'fo': 'INPA (Fernando Oliveira)',
+    'portugal-araújo': 'INPA (Fernando Oliveira)',
+    'nordestina': 'Nordestina (baiana)',
+    'nordestino': 'Nordestina (baiana)',
+    'baiana': 'Nordestina (baiana)',
+    'baiano': 'Nordestina (baiana)',
+    'pnn': 'PNN (Nogueira-Neto)',
+    'nogueira-neto': 'PNN (Nogueira-Neto)',
+    'top bar': 'Top bar (queniana)',
+    'queniana': 'Top bar (queniana)',
+    'núcleo': 'Langstroth (núcleo)',
+    'cortiço': 'Rústica (cortiço)',
+    'rústica': 'Rústica (cortiço)',
+    'rustica': 'Rústica (cortiço)',
+    'cabocla': 'Horizontal (cabocla)',
+  };
+
+  /// Devolve o nome atual da caixa (ou o próprio texto, se já for atual).
+  static String normalizar(String nome) => _apelidos[nome.trim().toLowerCase()] ?? nome;
 }
